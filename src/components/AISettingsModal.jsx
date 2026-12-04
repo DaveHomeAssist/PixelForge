@@ -70,48 +70,48 @@ export default function AISettingsModal({ onClose, onSaved }) {
           </div>
 
           {supportsExternalProxy ? (<>
-          <div className="pf-prop-row">
-            <span className="pf-prop-label">Provider</span>
-            <div className="pf-prop-val">
-              <select value={providerId} onChange={e => setProviderId(e.target.value)} aria-label="Image provider">
-                {listProviders().map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-              </select>
+            <div className="pf-prop-row">
+              <span className="pf-prop-label">Provider</span>
+              <div className="pf-prop-val">
+                <select value={providerId} onChange={e => setProviderId(e.target.value)} aria-label="Image provider">
+                  {listProviders().map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                </select>
+              </div>
             </div>
-          </div>
 
-          <div className="pf-prop-row">
-            <span className="pf-prop-label">Provider key</span>
-            <div className="pf-prop-val">
-              <input
-                type="password"
-                value={providerKey}
-                onChange={e => setProviderKey(e.target.value)}
-                placeholder="r8_..."
-                aria-label="Provider API key"
-                style={{ width: "100%" }}
-              />
+            <div className="pf-prop-row">
+              <span className="pf-prop-label">Provider key</span>
+              <div className="pf-prop-val">
+                <input
+                  type="password"
+                  value={providerKey}
+                  onChange={e => setProviderKey(e.target.value)}
+                  placeholder="r8_..."
+                  aria-label="Provider API key"
+                  style={{ width: "100%" }}
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="pf-prop-row">
-            <span className="pf-prop-label">CORS proxy URL</span>
-            <div className="pf-prop-val">
-              <input
-                type="text"
-                value={providerProxyUrl}
-                onChange={e => setProviderProxyUrl(e.target.value)}
-                placeholder="https://replicate-proxy.example.workers.dev"
-                aria-label="Provider CORS proxy URL"
-                style={{ width: "100%" }}
-              />
+            <div className="pf-prop-row">
+              <span className="pf-prop-label">CORS proxy URL</span>
+              <div className="pf-prop-val">
+                <input
+                  type="text"
+                  value={providerProxyUrl}
+                  onChange={e => setProviderProxyUrl(e.target.value)}
+                  placeholder="https://replicate-proxy.example.workers.dev"
+                  aria-label="Provider CORS proxy URL"
+                  style={{ width: "100%" }}
+                />
+              </div>
             </div>
-          </div>
-          <p className="pf-field-help">
-            Replicate's API blocks direct browser calls (no CORS headers). Requests are sent
-            through this proxy, which must forward them to api.replicate.com and add CORS
-            headers. Your provider key passes through the proxy, so only use one you run
-            yourself.
-          </p>
+            <p className="pf-field-help">
+              Replicate's API blocks direct browser calls (no CORS headers). Requests are sent
+              through this proxy, which must forward them to api.replicate.com and add CORS
+              headers. Your provider key passes through the proxy, so only use one you run
+              yourself.
+            </p>
           </>) : (
             <p className="pf-field-help">
               Replicate image generation requires an external proxy. Configure it in
