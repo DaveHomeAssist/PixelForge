@@ -1,6 +1,7 @@
 import { normalizeRoute, ROUTES } from "./routes.js";
 
-export const SITE_BASE_URL = "https://davehomeassist.github.io/PixelForge/";
+const MIRROR_CANONICAL_URL = import.meta.env.VITE_MIRROR_CANONICAL_URL;
+export const SITE_BASE_URL = MIRROR_CANONICAL_URL || "https://davehomeassist.github.io/PixelForge/";
 
 const ROUTE_PATHS = {
   [ROUTES.home]: "",
@@ -44,7 +45,7 @@ function absoluteUrl(path) {
 
 export function getCanonicalUrl(route) {
   const normalized = normalizeRoute(route);
-  return absoluteUrl(ROUTE_PATHS[normalized] ?? ROUTE_PATHS[ROUTES.home]);
+  return MIRROR_CANONICAL_URL || absoluteUrl(ROUTE_PATHS[normalized] ?? ROUTE_PATHS[ROUTES.home]);
 }
 
 export function getSeoForRoute(route) {
