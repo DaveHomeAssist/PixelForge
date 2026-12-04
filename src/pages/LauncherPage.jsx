@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
-  ArrowUpRight, Badge, BookOpen, Clock3, FileText, FolderOpen, Home, Layers, Monitor,
-  Palette, Play, Plus, Search, Upload,
+  ArrowUpRight, Badge, BookOpen, Clock3, FileText, Home, Layers,
+  Palette, Play, Plus,
 } from "lucide-react";
 import { ROUTES, routeHref } from "../routes.js";
 import { writeLaunchIntent } from "../launchIntent.js";
+import useFocusTrap from "../hooks/useFocusTrap.js";
 
 const QUICK = [
   { id: "sq", name: "Square", size: "2048 x 2048", ratio: "1:1" },
@@ -35,6 +36,7 @@ function PageLink({ route, active, children, navigate }) {
   return (
     <a
       className={`pf-launch-nav-link ${active ? "active" : ""}`}
+      aria-current={active ? "page" : undefined}
       href={routeHref(route)}
       onClick={event => { event.preventDefault(); navigate(route); }}
     >
@@ -44,9 +46,12 @@ function PageLink({ route, active, children, navigate }) {
 }
 
 function NewProjectModal({ draft, setDraft, close, create }) {
+  const dialog = useRef(null);
+  useFocusTrap(true, dialog, { onEscape: close });
+
   return (
     <div className="pf-page-modal-backdrop" role="presentation" onMouseDown={close}>
-      <div className="pf-page-modal" role="dialog" aria-modal="true" aria-label="New Project" onMouseDown={event => event.stopPropagation()}>
+      <div ref={dialog} className="pf-page-modal" role="dialog" aria-modal="true" aria-label="New Project" onMouseDown={event => event.stopPropagation()}>
         <div className="pf-page-modal-head">
           <div>
             <div className="pf-page-eyebrow">New Project</div>
@@ -125,53 +130,26 @@ export default function LauncherPage({ navigate, initialView = "home", recentFil
           <PageLink route={ROUTES.onboarding} navigate={navigate}><Play size={16} /> Onboarding</PageLink>
           <PageLink route={ROUTES.brand} navigate={navigate}><Badge size={16} /> Brand</PageLink>
         </nav>
-        <button className="pf-page-btn primary wide" type="button" onClick={() => setModalOpen(true)}>
-          <Plus size={16} /> New Project
-        </button>
-        <button className="pf-page-btn ghost wide" type="button" onClick={() => navigate(ROUTES.editor)}>
-          <ArrowUpRight size={16} /> Open Editor
-        </button>
+        <div className="pf-launch-actions">
+          <button className="pf-page-btn primary wide" type="button" onClick={() => setModalOpen(true)}>
+            <Plus size={16} /> New Project
+          </button>
+          <button className="pf-page-btn ghost wide" type="button" onClick={() => navigate(ROUTES.editor)}>
+            <ArrowUpRight size={16} /> Open Editor
+          </button>
+        </div>
       </aside>
 
       <section className="pf-launch-main">
-        <div className="pf-launch-top">
-          <div>
-            <div className="pf-page-eyebrow">PixelForge launch</div>
-            <h1>{isTemplates ? "Templates" : "Good afternoon, Dave"}</h1>
-          </div>
-          <label className="pf-launch-search">
-            <Search size={16} />
-            <input placeholder="Search projects, templates, assets..." />
-          </label>
-        </div>
+        <header className="pf-launch-top">
+          <h1>{isTemplates ? "Templates" : "PixelForge"}</h1>
+          {!isTemplates && <p>Create a canvas for show graphics, test patterns, or pixel art. To load an existing .pforge file, open the editor and choose File.</p>}
+        </header>
 
         {!isTemplates ? (
           <>
-            <section className="pf-hero-panel">
-              <div>
-                <span className="pf-page-eyebrow">Start faster</span>
-                <h2>Pixels, vectors, type, and AI on one layered canvas.</h2>
-                <p>Open the editor, create a preset canvas, or run onboarding before your first stroke.</p>
-                <div className="pf-page-actions">
-                  <button className="pf-page-btn primary" type="button" onClick={() => navigate(ROUTES.editor)}><Monitor size={16} /> Open Editor</button>
-                  <button className="pf-page-btn ghost" type="button" onClick={() => navigate(ROUTES.onboarding)}><Play size={16} /> Run Onboarding</button>
-                </div>
-              </div>
-              <div className="pf-hero-art" aria-hidden="true">
-                <span className="shape one" />
-                <span className="shape two" />
-                <span className="shape three" />
-                <span className="layer a">Text</span>
-                <span className="layer b">Shapes</span>
-                <span className="layer c">Background</span>
-              </div>
-            </section>
-
             <section className="pf-launch-section">
-              <div className="pf-section-title-row">
-                <div><span className="pf-page-eyebrow">Quick create</span><h2>Start something new</h2></div>
-                <button className="pf-page-btn ghost" type="button" onClick={() => setModalOpen(true)}><Plus size={15} /> Custom</button>
-              </div>
+              <h2>Canvas presets</h2>
               <div className="pf-quick-grid">
                 {QUICK.map(item => (
                   <button key={item.id} className="pf-quick-card" type="button" onClick={() => {
@@ -187,30 +165,27 @@ export default function LauncherPage({ navigate, initialView = "home", recentFil
               </div>
             </section>
 
-            <section className="pf-launch-section">
+            {recentFiles.length > 0 && <section className="pf-launch-section">
               <div className="pf-section-title-row">
-                <div><span className="pf-page-eyebrow">Jump back in</span><h2>Recent files</h2></div>
-                <button className="pf-page-btn ghost" type="button"><FolderOpen size={15} /> Browse</button>
+                <h2>Recent files</h2>
               </div>
               <div className="pf-recent-list">
-                {recentFiles.length ? recentFiles.map(file => (
+                {recentFiles.map(file => (
                   <button key={file.id} className="pf-recent-file" type="button" onClick={() => navigate(ROUTES.editor)}>
                     <span className="pf-file-thumb"><FileText size={16} /></span>
                     <span><strong>{file.name}</strong><small>{file.dim}</small></span>
                     <span><Clock3 size={13} /> {file.edited}</span>
                     <span>{file.size}</span>
                   </button>
-                )) : (
-                  <p className="pf-recent-empty">No recent files yet. PixelForge does not track opened projects; use Open Editor and load a .pforge file from the File menu.</p>
-                )}
+                ))}
               </div>
-            </section>
+            </section>}
           </>
         ) : (
           <section className="pf-launch-section">
             <div className="pf-section-title-row">
-              <div><span className="pf-page-eyebrow">Template gallery</span><h2>Designed starts</h2></div>
-              <button className="pf-page-btn ghost" type="button" onClick={() => setModalOpen(true)}><Upload size={15} /> Import</button>
+              <h2>Template gallery</h2>
+              <button className="pf-page-btn ghost" type="button" onClick={() => setModalOpen(true)}><Plus size={15} /> Custom</button>
             </div>
             <div className="pf-template-grid">
               {TEMPLATES.map(template => (
