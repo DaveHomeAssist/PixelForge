@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { getApiConfig, setApiConfig, clearApiConfig } from "../ai/storage.js";
-import { listProviders, DEFAULT_PROVIDER_ID } from "../ai/providers/index.js";
+import { listProviders, DEFAULT_PROVIDER_ID, supportsExternalProxy } from "../ai/providers/index.js";
 import useFocusTrap from "../hooks/useFocusTrap.js";
 
 export default function AISettingsModal({ onClose, onSaved }) {
@@ -20,7 +20,7 @@ export default function AISettingsModal({ onClose, onSaved }) {
       anthropicKey: anthropicKey.trim(),
       providerId,
       providerKey: providerKey.trim(),
-      providerProxyUrl: providerProxyUrl.trim(),
+      ...(supportsExternalProxy ? { providerProxyUrl: providerProxyUrl.trim() } : {}),
     });
     onSaved?.();
     onClose?.();
@@ -69,6 +69,7 @@ export default function AISettingsModal({ onClose, onSaved }) {
             </div>
           </div>
 
+          {supportsExternalProxy ? (<>
           <div className="pf-prop-row">
             <span className="pf-prop-label">Provider</span>
             <div className="pf-prop-val">
@@ -111,6 +112,12 @@ export default function AISettingsModal({ onClose, onSaved }) {
             headers. Your provider key passes through the proxy, so only use one you run
             yourself.
           </p>
+          </>) : (
+            <p className="pf-field-help">
+              Replicate image generation requires an external proxy. Configure it in
+              {" "}<a href="https://davehomeassist.github.io/PixelForge/">standalone PixelForge</a>.
+            </p>
+          )}
 
           <div className="pf-modal-actions" style={{ marginTop: 16, display: "flex", gap: 8, justifyContent: "flex-end" }}>
             <button type="button" className="pf-chip-btn" onClick={clear}>Clear keys</button>

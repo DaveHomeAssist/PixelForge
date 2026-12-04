@@ -1,5 +1,5 @@
 import { refinePrompt } from "./claude.js";
-import { getProvider, DEFAULT_PROVIDER_ID } from "./providers/index.js";
+import { getProvider, DEFAULT_PROVIDER_ID, supportsExternalProxy, unavailableProviderMessage } from "./providers/index.js";
 import { getApiConfig } from "./storage.js";
 
 let cachedSdk = null;
@@ -13,6 +13,7 @@ async function loadAnthropicSdk() {
 }
 
 export async function generateLayer(rawPrompt, { aspect = "1:1", signal, onProgress, sdkOverride, providerOverride } = {}) {
+  if (!supportsExternalProxy) throw new Error(unavailableProviderMessage);
   const config = getApiConfig();
   if (!config.anthropicKey) throw new Error("Set your Anthropic API key in AI settings.");
   if (!config.providerKey) throw new Error("Set your image-provider API key in AI settings.");
@@ -32,6 +33,7 @@ export async function generateLayer(rawPrompt, { aspect = "1:1", signal, onProgr
 }
 
 export async function generateInpaint(rawPrompt, baseImage, maskImage, { signal, onProgress, sdkOverride, providerOverride } = {}) {
+  if (!supportsExternalProxy) throw new Error(unavailableProviderMessage);
   const config = getApiConfig();
   if (!config.anthropicKey) throw new Error("Set your Anthropic API key in AI settings.");
   if (!config.providerKey) throw new Error("Set your image-provider API key in AI settings.");
