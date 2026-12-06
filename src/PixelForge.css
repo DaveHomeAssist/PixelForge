@@ -2256,6 +2256,8 @@
 .pf-search-input:focus {
   border-color: rgba(var(--pf-accent-rgb), 0.66);
   box-shadow: 0 0 0 3px rgba(var(--pf-accent-rgb), 0.14);
+  /* Override the legacy light focus fill, which left light text on white. */
+  background: #101215;
   outline: none;
 }
 

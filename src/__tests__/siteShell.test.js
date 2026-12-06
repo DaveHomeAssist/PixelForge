@@ -30,4 +30,11 @@ describe("site shell regressions", () => {
     const blocks = [...css.matchAll(/@media \(max-width: 920px\) \{([\s\S]*?)\n\}/g)].map(m => m[1]);
     expect(blocks.some(block => /\.pf-mobile-menu-btn\s*\{\s*display:\s*inline-flex/.test(block))).toBe(true);
   });
+
+  it("keeps focused editor inputs on the dark fill so typed text stays readable", () => {
+    const css = read("src/PixelForge.css");
+    const focusRules = [...css.matchAll(/\.pf-input:focus,[\s\S]*?\{([\s\S]*?)\}/g)].map(m => m[1]);
+    const last = focusRules.at(-1) || "";
+    expect(last).toMatch(/background:\s*#101215/);
+  });
 });
