@@ -144,7 +144,7 @@ export default function LauncherPage({ navigate, initialView = "home", recentFil
       <section className="pf-launch-main">
         <header className="pf-launch-top">
           <h1>{isTemplates ? "Templates" : "PixelForge"}</h1>
-          {!isTemplates && <p>Create a canvas for show graphics, test patterns, or pixel art. To load an existing .pforge file, open the editor and choose File.</p>}
+          {!isTemplates && <p>A layered image editor in your browser: paint, edit images, add shapes and text, and export PNG, JPG or WebP. Nothing to install. To open an existing .pforge file, open the editor and choose File.</p>}
           {isTemplates && <p>Blank canvases sized for common projects. Pick a size, choose a background, and start drawing.</p>}
         </header>
 

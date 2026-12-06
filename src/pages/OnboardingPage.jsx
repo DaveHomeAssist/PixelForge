@@ -8,7 +8,7 @@ const STEPS = [
   {
     eyebrow: "Welcome to",
     title: "PixelForge",
-    body: "A browser-based studio for pixels, vectors, type, and AI generation on one layered canvas. Let's set up your workspace.",
+    body: "A layered image editor in your browser: paint, edit images, add shapes and text, and export PNG, JPG or WebP. Nothing to install. Let's set up your workspace.",
   },
   {
     eyebrow: "Step 2 / Workspace",

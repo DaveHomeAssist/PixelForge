@@ -14,8 +14,8 @@ const ROUTE_PATHS = {
 
 export const SEO_ROUTES = {
   [ROUTES.home]: {
-    title: "PixelForge | Browser Pixel Art and Image Editor",
-    description: "Create pixel art, layered raster edits, vector shapes, text, and AI-generated imagery in PixelForge, a browser-based editor for quick creative work.",
+    title: "PixelForge | Layered Image Editor in Your Browser",
+    description: "A layered image editor in your browser: paint, edit images, add shapes and text, and export PNG, JPG or WebP. Nothing to install.",
   },
   [ROUTES.templates]: {
     title: "PixelForge Templates | Canvas Sizes for Pixel, UI, and Game Art",
