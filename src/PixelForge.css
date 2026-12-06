@@ -237,11 +237,11 @@
   color: var(--pf-text);
 }
 .pf-menu-item kbd {
-  border: 1px solid rgba(204, 189, 169, 0.72);
+  border: 1px solid var(--pf-line);
   border-radius: 6px;
   padding: 2px 5px;
   color: var(--pf-muted);
-  background: rgba(255,255,255,0.58);
+  background: var(--pf-panel-soft);
   font-family: "IBM Plex Mono", "SFMono-Regular", "Menlo", monospace;
   font-size: 10px;
   letter-spacing: 0;
@@ -1059,8 +1059,8 @@
 .pf-command-item {
   min-height: 40px;
   border-radius: 12px;
-  border: 1px solid rgba(204, 189, 169, 0.8);
-  background: rgba(255,255,255,0.84);
+  border: 1px solid var(--pf-line);
+  background: var(--pf-panel-soft);
   color: var(--pf-text);
   display: flex;
   align-items: center;
@@ -1069,8 +1069,10 @@
   padding: 0 12px;
   cursor: pointer;
 }
-.pf-command-item:hover {
-  border-color: rgba(42,111,151,0.24);
+.pf-command-item:hover,
+.pf-command-item:focus-visible {
+  border-color: rgba(var(--pf-accent-rgb), 0.42);
+  background: rgba(var(--pf-accent-rgb), 0.11);
   color: var(--pf-accent-strong);
 }
 .pf-command-item:disabled {
@@ -1759,7 +1761,7 @@
   text-transform: none;
 }
 
-.pf-brand-mark {
+.pf .pf-brand-mark {
   width: 24px;
   height: 24px;
   border-radius: 7px;
@@ -1770,7 +1772,7 @@
   position: relative;
 }
 
-.pf-brand-mark::after {
+.pf .pf-brand-mark::after {
   content: "";
   position: absolute;
   inset: 5px;
@@ -2429,6 +2431,13 @@
 @media (max-width: 920px) {
   .pf-menu {
     padding: 0 10px;
+  }
+
+  /* File, Edit, Save and Export are hidden below 920px, so the menu sheet
+     button must show across the same range, not only at 640px and below. */
+  .pf-mobile-menu-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
   }
 
   .pf-menu-group .pf-menu-brand,

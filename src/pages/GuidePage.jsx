@@ -27,6 +27,17 @@ function NavButton({ route, children, navigate, primary = false }) {
   );
 }
 
+// The app routes on the URL hash (#/guide), so a plain #section anchor would
+// be read as an unknown route and send the reader back to Home. Contents links
+// keep the guide route as their href and scroll to the section in place.
+export function jumpToSection(event, id) {
+  event.preventDefault();
+  const target = document.getElementById(id);
+  if (!target) return;
+  target.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  target.focus({ preventScroll: true });
+}
+
 export default function GuidePage({ navigate }) {
   return (
     <main className="pf-page pf-guide pf-route-guide">
@@ -50,11 +61,15 @@ export default function GuidePage({ navigate }) {
       <div className="pf-guide-layout">
         <nav className="pf-guide-toc" aria-label="Guide contents">
           <strong>Contents</strong>
-          {SECTIONS.map(section => <a key={section.id} href={`#${section.id}`}>{section.title}</a>)}
+          {SECTIONS.map(section => (
+            <a key={section.id} href={routeHref(ROUTES.guide)} onClick={event => jumpToSection(event, section.id)}>
+              {section.title}
+            </a>
+          ))}
         </nav>
 
         <article className="pf-guide-content">
-          <section id="start" className="pf-guide-card">
+          <section id="start" className="pf-guide-card" tabIndex={-1}>
             <h2>Getting Started</h2>
             <ol>
               <li>Open PixelForge in your browser. Nothing installs and no account is required.</li>
@@ -64,7 +79,7 @@ export default function GuidePage({ navigate }) {
             </ol>
           </section>
 
-          <section id="interface" className="pf-guide-card">
+          <section id="interface" className="pf-guide-card" tabIndex={-1}>
             <h2>Interface</h2>
             <div className="pf-guide-diagram">
               <span>Top menu: File / Edit / Image / View / Save / Export</span>
@@ -76,7 +91,7 @@ export default function GuidePage({ navigate }) {
             <p>The right panel is tabbed for repeated work. On compact screens the controls stay reachable from the same tab model.</p>
           </section>
 
-          <section id="tools" className="pf-guide-card">
+          <section id="tools" className="pf-guide-card" tabIndex={-1}>
             <h2><Brush size={20} /> Tools</h2>
             <div className="pf-guide-grid">
               <div><strong>Raster</strong><span>Brush, Eraser, Bucket, Gradient, Marquee, Lasso, Magic Wand.</span></div>
@@ -86,7 +101,7 @@ export default function GuidePage({ navigate }) {
             <p>Tool/layer compatibility warnings appear when the active layer cannot accept the selected tool.</p>
           </section>
 
-          <section id="layers" className="pf-guide-card">
+          <section id="layers" className="pf-guide-card" tabIndex={-1}>
             <h2><Layers size={20} /> Layers</h2>
             <p>PixelForge supports raster, vector, and text layers with visibility, lock, opacity, blend mode, reorder, duplicate, merge, and rasterize controls.</p>
             <ul>
@@ -96,32 +111,32 @@ export default function GuidePage({ navigate }) {
             </ul>
           </section>
 
-          <section id="images" className="pf-guide-card">
+          <section id="images" className="pf-guide-card" tabIndex={-1}>
             <h2><FileImage size={20} /> Working With Images</h2>
             <p>Import images by drag and drop, clipboard paste, or the File menu. Exports flatten visible layers to PNG, JPG, or WebP with scale, quality, background, and selected-region options.</p>
           </section>
 
-          <section id="text" className="pf-guide-card">
+          <section id="text" className="pf-guide-card" tabIndex={-1}>
             <h2><Type size={20} /> Text</h2>
             <p>Use the Text tool to place editable text layers. Press Enter to commit, Shift+Enter for a line break, or Esc to cancel. The Properties tab exposes text styling.</p>
           </section>
 
-          <section id="selection" className="pf-guide-card">
+          <section id="selection" className="pf-guide-card" tabIndex={-1}>
             <h2>Selection</h2>
             <p>Marquee, lasso, and magic wand operate on raster layers. Copy, cut, paste, nudge, delete, and commit floating selections without changing vector or text layers.</p>
           </section>
 
-          <section id="ai" className="pf-guide-card">
+          <section id="ai" className="pf-guide-card" tabIndex={-1}>
             <h2><Sparkles size={20} /> AI Generate</h2>
             <p>Bring your own Anthropic and Replicate keys. PixelForge stores keys only in browser local storage and places generated images into new raster layers.</p>
           </section>
 
-          <section id="saving" className="pf-guide-card">
+          <section id="saving" className="pf-guide-card" tabIndex={-1}>
             <h2><Save size={20} /> Saving And Autosave</h2>
             <p><strong>Save</strong> writes a <code>.pforge</code> project file. Autosave keeps a recoverable draft in browser storage for up to 30 days and surfaces a recovery banner when available.</p>
           </section>
 
-          <section id="shortcuts" className="pf-guide-card">
+          <section id="shortcuts" className="pf-guide-card" tabIndex={-1}>
             <h2><Keyboard size={20} /> Keyboard Shortcuts</h2>
             <table>
               <tbody>
@@ -134,7 +149,7 @@ export default function GuidePage({ navigate }) {
             </table>
           </section>
 
-          <section id="troubleshooting" className="pf-guide-card">
+          <section id="troubleshooting" className="pf-guide-card" tabIndex={-1}>
             <h2>Troubleshooting</h2>
             <ul>
               <li>If a tool does not draw, check the compatibility banner and active layer type.</li>

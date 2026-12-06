@@ -11,6 +11,10 @@
   --page-teal: #55c8b0;
   --page-blue: #5d9fd8;
   --page-coral: #df705a;
+  /* Launcher pages render outside the editor's .pf root, so they need their
+     own font tokens; without them every page falls back to the browser serif. */
+  --pf-font-ui: "Geist", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --pf-font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
   min-height: 100vh;
   color: var(--page-text);
   background:
@@ -561,3 +565,7 @@ body:has(.pf-launch) #root { flex: 1; min-height: 0; }
   .pf-mark-showcase { grid-template-columns: 1fr; }
   .pf-brand-usage { grid-template-columns: 1fr; }
 }
+
+/* Guide sections take focus when a contents link jumps to them. */
+.pf-guide-card:focus { outline: none; }
+.pf-guide-card:focus-visible { outline: 2px solid var(--page-amber); outline-offset: 3px; }
