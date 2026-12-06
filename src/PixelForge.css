@@ -2552,3 +2552,23 @@
     display: none;
   }
 }
+
+/* Desktop editor fills exactly one screen: the page itself never scrolls.
+   On short screens the tool rail scrolls inside its own column instead of
+   pushing the status bar below the fold. */
+@media (min-width: 921px) {
+  .pf {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .pf-toolbar {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .pf-toolbar > * {
+    flex-shrink: 0;
+  }
+}

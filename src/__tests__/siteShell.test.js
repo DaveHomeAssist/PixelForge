@@ -37,4 +37,12 @@ describe("site shell regressions", () => {
     const last = focusRules.at(-1) || "";
     expect(last).toMatch(/background:\s*#101215/);
   });
+
+  it("locks the desktop editor to one screen and lets the tool rail scroll inside", () => {
+    const css = read("src/PixelForge.css");
+    const blocks = [...css.matchAll(/@media \(min-width: 921px\) \{([\s\S]*?)\n\}/g)].map(m => m[1]);
+    const lock = blocks.find(block => /\.pf \{[^}]*height:\s*100dvh/.test(block)) || "";
+    expect(lock).toMatch(/overflow:\s*hidden/);
+    expect(lock).toMatch(/\.pf-toolbar \{[^}]*overflow-y:\s*auto/);
+  });
 });
