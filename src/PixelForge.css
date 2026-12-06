@@ -2448,7 +2448,7 @@
 /* Keep the top bar on one row between the compact breakpoint and wide
    desktops. The menus and right hand controls never wrap; the status chips
    give way instead, least useful first, and clip as a last resort. */
-@media (min-width: 921px) {
+@media (min-width: 1121px) {
   .pf-menu {
     flex-wrap: nowrap;
   }
@@ -2486,6 +2486,14 @@
 
 @media (max-width: 1280px) {
   .pf-menu-meta .pf-menu-chip.accent {
+    display: none;
+  }
+  /* Narrow desktops and tablets: keep the logo mark (still the Home link)
+     and drop the wordmark; zoom stays on Fit, the View menu and shortcuts. */
+  .pf-menu-group .pf-menu-brand .pf-brand-name,
+  .pf-menu-r .pf-zoom,
+  .pf-menu-r .pf-mbtn[title="Zoom in"],
+  .pf-menu-r .pf-mbtn[title="Zoom out"] {
     display: none;
   }
 }

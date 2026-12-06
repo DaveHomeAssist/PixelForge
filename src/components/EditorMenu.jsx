@@ -109,6 +109,7 @@ export default function EditorMenu({
       className="pf-menu-brand"
       href={routeHref(ROUTES.home)}
       title="PixelForge home"
+      aria-label="PixelForge home"
       onClick={event => {
         if (!onGoHome || event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1) return;
         event.preventDefault();
