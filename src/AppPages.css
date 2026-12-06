@@ -204,6 +204,20 @@ body:has(.pf-launch) #root { flex: 1; min-height: 0; }
 .pf-page-icon-btn { width: 44px; height: 44px; border: 1px solid var(--page-line); border-radius: 7px; background: rgba(255,255,255,0.04); color: var(--page-text); cursor: pointer; }
 .pf-preset-grid, .pf-modal-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 10px; }
 .pf-preset-card { display: grid; gap: 5px; padding: 12px; text-align: left; }
+/* Selection is shown by shape as well as color: a thicker inset ring and a check. */
+.pf-preset-card, .pf-ob-size-grid button, .pf-ob-controls button { position: relative; }
+.pf-preset-card[aria-pressed="true"], .pf-ob-size-grid button[aria-pressed="true"], .pf-ob-controls button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px rgba(245,166,35,0.72);
+}
+.pf-preset-card[aria-pressed="true"]::after, .pf-ob-size-grid button[aria-pressed="true"]::after {
+  content: "\2713";
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  color: var(--page-amber);
+  font-size: 14px;
+  font-weight: 800;
+}
 .pf-modal-fields label { display: grid; gap: 6px; color: var(--page-muted); font-size: 12px; font-weight: 700; }
 .pf-modal-fields input, .pf-modal-fields select { width: 100%; min-height: 38px; padding: 0 10px; border: 1px solid var(--page-line); border-radius: 7px; background: rgba(255,255,255,0.05); color: var(--page-text); }
 .pf-page-modal-actions { display: flex; justify-content: flex-end; gap: 10px; }

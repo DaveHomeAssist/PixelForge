@@ -65,6 +65,7 @@ function NewProjectModal({ draft, setDraft, close, create }) {
               key={preset.id}
               className={`pf-preset-card ${draft.preset === preset.id ? "active" : ""}`}
               type="button"
+              aria-pressed={draft.preset === preset.id}
               onClick={() => setDraft({ ...draft, preset: preset.id, width: preset.w, height: preset.h })}
             >
               <span>{preset.name}</span>
@@ -144,6 +145,7 @@ export default function LauncherPage({ navigate, initialView = "home", recentFil
         <header className="pf-launch-top">
           <h1>{isTemplates ? "Templates" : "PixelForge"}</h1>
           {!isTemplates && <p>Create a canvas for show graphics, test patterns, or pixel art. To load an existing .pforge file, open the editor and choose File.</p>}
+          {isTemplates && <p>Blank canvases sized for common projects. Pick a size, choose a background, and start drawing.</p>}
         </header>
 
         {!isTemplates ? (
@@ -184,7 +186,7 @@ export default function LauncherPage({ navigate, initialView = "home", recentFil
         ) : (
           <section className="pf-launch-section">
             <div className="pf-section-title-row">
-              <h2>Template gallery</h2>
+              <h2>Canvas sizes</h2>
               <button className="pf-page-btn ghost" type="button" onClick={() => setModalOpen(true)}><Plus size={15} /> Custom</button>
             </div>
             <div className="pf-template-grid">
@@ -200,7 +202,7 @@ export default function LauncherPage({ navigate, initialView = "home", recentFil
                     <strong>{template.name}</strong>
                     <em>{template.dim}</em>
                   </span>
-                  <span className="pf-template-open">Use template <ArrowUpRight size={13} /></span>
+                  <span className="pf-template-open">Use this size <ArrowUpRight size={13} /></span>
                 </button>
               ))}
             </div>

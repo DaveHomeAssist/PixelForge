@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { Brush, Check, ChevronLeft, ChevronRight, Layers, Monitor, Play, Sparkles, Type } from "lucide-react";
 import { ROUTES } from "../routes.js";
+import { writeLaunchIntent } from "../launchIntent.js";
+import { patchStoredPrefs } from "../prefsStore.js";
 
 const STEPS = [
   {
@@ -11,7 +13,7 @@ const STEPS = [
   {
     eyebrow: "Step 2 / Workspace",
     title: "Make it yours",
-    body: "Pick a look and defaults. You can change any of this later from the editor.",
+    body: "Pick the editor appearance. You can switch it any time from the View commands.",
   },
   {
     eyebrow: "Step 3 / Tour",
@@ -32,36 +34,42 @@ const FEATURES = [
 ];
 
 const SIZES = [
-  { id: "sq", name: "Square", size: "2048 x 2048" },
-  { id: "hd", name: "HD 1080p", size: "1920 x 1080" },
-  { id: "story", name: "Story", size: "1080 x 1920" },
-  { id: "post", name: "Portrait", size: "1080 x 1350" },
+  { id: "sq", name: "Square", size: "2048 x 2048", w: 2048, h: 2048 },
+  { id: "hd", name: "HD 1080p", size: "1920 x 1080", w: 1920, h: 1080 },
+  { id: "story", name: "Story", size: "1080 x 1920", w: 1080, h: 1920 },
+  { id: "post", name: "Portrait", size: "1080 x 1350", w: 1080, h: 1350 },
 ];
 
 export default function OnboardingPage({ navigate }) {
   const [step, setStep] = useState(0);
   const [theme, setTheme] = useState("dark");
-  const [accent, setAccent] = useState("amber");
-  const [units, setUnits] = useState("px");
   const [size, setSize] = useState("hd");
   const [done, setDone] = useState(false);
   const current = STEPS[step];
   const canGoBack = step > 0;
   const isLast = step === STEPS.length - 1;
-  const completion = useMemo(() => ({
-    theme,
-    accent,
-    units,
-    size: SIZES.find(item => item.id === size)?.name || "HD 1080p",
-  }), [accent, size, theme, units]);
+  const chosenSize = useMemo(() => SIZES.find(item => item.id === size) || SIZES[1], [size]);
+
+  // The editor reads both of these on mount: the appearance from saved prefs,
+  // the canvas size from the one shot launch intent.
+  const saveWorkspace = () => {
+    patchStoredPrefs({ uiPrefs: { darkMode: theme === "dark" } });
+  };
+  const openEditor = () => {
+    writeLaunchIntent({ preset: chosenSize.id, width: chosenSize.w, height: chosenSize.h, background: "white" });
+    navigate(ROUTES.editor);
+  };
 
   const next = () => {
     if (!isLast) setStep(step + 1);
-    else setDone(true);
+    else {
+      saveWorkspace();
+      setDone(true);
+    }
   };
 
   return (
-    <main className={`pf-page pf-onboarding pf-route-onboarding theme-${theme} accent-${accent}`}>
+    <main className={`pf-page pf-onboarding pf-route-onboarding theme-${theme}`}>
       <div className="pf-ob-top">
         <button className="pf-brand-lockup compact" type="button" onClick={() => navigate(ROUTES.home)}>
           <span className="pf-brand-mark">P</span>
@@ -87,7 +95,7 @@ export default function OnboardingPage({ navigate }) {
                   <span className="block one" />
                   <span className="block two" />
                   <span className="block three" />
-                  <p>{theme} / {accent} / {units}</p>
+                  <p>{theme} mode</p>
                 </div>
               )}
               {step === 2 && (
@@ -116,9 +124,7 @@ export default function OnboardingPage({ navigate }) {
 
             {step === 1 && (
               <div className="pf-ob-controls">
-                <fieldset><legend>Appearance</legend>{["dark", "light"].map(item => <button key={item} className={theme === item ? "active" : ""} type="button" onClick={() => setTheme(item)}>{item}</button>)}</fieldset>
-                <fieldset><legend>Accent</legend>{["amber", "teal", "coral", "violet"].map(item => <button key={item} className={accent === item ? "active" : ""} type="button" onClick={() => setAccent(item)}>{item}</button>)}</fieldset>
-                <fieldset><legend>Units</legend>{["px", "in", "mm"].map(item => <button key={item} className={units === item ? "active" : ""} type="button" onClick={() => setUnits(item)}>{item}</button>)}</fieldset>
+                <fieldset><legend>Appearance</legend>{["dark", "light"].map(item => <button key={item} className={theme === item ? "active" : ""} aria-pressed={theme === item} type="button" onClick={() => setTheme(item)}>{item}</button>)}</fieldset>
               </div>
             )}
 
@@ -136,7 +142,7 @@ export default function OnboardingPage({ navigate }) {
             {step === 3 && (
               <div className="pf-ob-size-grid">
                 {SIZES.map(item => (
-                  <button key={item.id} className={size === item.id ? "active" : ""} type="button" onClick={() => setSize(item.id)}>
+                  <button key={item.id} className={size === item.id ? "active" : ""} aria-pressed={size === item.id} type="button" onClick={() => setSize(item.id)}>
                     <span className={`pf-ratio-icon ratio-${item.id}`} />
                     <strong>{item.name}</strong>
                     <small>{item.size}</small>
@@ -158,9 +164,9 @@ export default function OnboardingPage({ navigate }) {
           <Check size={30} />
           <div className="pf-page-eyebrow">Workspace saved</div>
           <h1>Ready to create</h1>
-          <p>Opening a {completion.size.toLowerCase()} canvas with {completion.theme} mode, {completion.accent} accent, and {completion.units} units.</p>
+          <p>Your {chosenSize.name} canvas ({chosenSize.size}) opens in {theme} mode.</p>
           <div className="pf-page-actions">
-            <button className="pf-page-btn primary" type="button" onClick={() => navigate(ROUTES.editor)}><Play size={16} /> Open Editor</button>
+            <button className="pf-page-btn primary" type="button" onClick={openEditor}><Play size={16} /> Open Editor</button>
             <button className="pf-page-btn ghost" type="button" onClick={() => { setDone(false); setStep(0); }}>Replay onboarding</button>
           </div>
         </section>

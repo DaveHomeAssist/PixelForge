@@ -28,3 +28,13 @@ describe("GuidePage contents", () => {
     expect(window.location.hash).toBe("#/guide");
   });
 });
+
+describe("GuidePage AI key storage copy", () => {
+  it("matches where the keys really live", () => {
+    render(<GuidePage navigate={() => {}} />);
+    const section = document.getElementById("ai");
+    expect(section.textContent).toMatch(/session storage/i);
+    expect(section.textContent).toMatch(/proxy/i);
+    expect(section.textContent).not.toMatch(/local storage/i);
+  });
+});

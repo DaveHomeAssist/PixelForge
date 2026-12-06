@@ -86,7 +86,7 @@ export default function ToolSettingsSection({
           <div className="pf-prop-row">
             <span className="pf-prop-label">Tolerance</span>
             <div className="pf-prop-val" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <input type="range" className="pf-slider" min={0} max={255} value={bucketTolerance} onChange={e => setBucketTolerance(+e.target.value)} />
+              <input type="range" className="pf-slider" min={0} max={255} aria-label="Bucket tolerance" value={bucketTolerance} onChange={e => setBucketTolerance(+e.target.value)} />
               <span style={{ fontSize: 10, color: "#6c7a84", minWidth: 28, textAlign: "right" }}>{bucketTolerance}</span>
             </div>
           </div>
@@ -119,14 +119,14 @@ export default function ToolSettingsSection({
             <div className="pf-prop-row">
               <span className="pf-prop-label">Size</span>
               <div className="pf-prop-val" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <input type="range" className="pf-slider" min={1} max={200} value={brushSize} onChange={e => setBrushSize(+e.target.value)} />
+                <input type="range" className="pf-slider" min={1} max={200} aria-label="Brush size" value={brushSize} onChange={e => setBrushSize(+e.target.value)} />
                 <span style={{ fontSize: 10, color: "#6c7a84", minWidth: 28, textAlign: "right" }}>{brushSize}</span>
               </div>
             </div>
             <div className="pf-prop-row">
               <span className="pf-prop-label">Opacity</span>
               <div className="pf-prop-val" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <input type="range" className="pf-slider" min={0} max={100} value={Math.round(brushOpacity * 100)} onChange={e => setBrushOpacity(e.target.value / 100)} />
+                <input type="range" className="pf-slider" min={0} max={100} aria-label="Brush opacity" aria-valuetext={`${Math.round(brushOpacity * 100)}%`} value={Math.round(brushOpacity * 100)} onChange={e => setBrushOpacity(e.target.value / 100)} />
                 <span style={{ fontSize: 10, color: "#6c7a84", minWidth: 28, textAlign: "right" }}>{Math.round(brushOpacity * 100)}%</span>
               </div>
             </div>
@@ -157,7 +157,7 @@ export default function ToolSettingsSection({
             <div className="pf-prop-row">
               <span className="pf-prop-label">Width</span>
               <div className="pf-prop-val" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <input type="range" className="pf-slider" min={1} max={40} value={strokeW} onChange={e => setStrokeW(+e.target.value)} />
+                <input type="range" className="pf-slider" min={1} max={40} aria-label="Stroke width" value={strokeW} onChange={e => setStrokeW(+e.target.value)} />
                 <span style={{ fontSize: 10, color: "#6c7a84", minWidth: 20, textAlign: "right" }}>{strokeW}</span>
               </div>
             </div>

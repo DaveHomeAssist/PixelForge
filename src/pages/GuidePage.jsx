@@ -128,7 +128,7 @@ export default function GuidePage({ navigate }) {
 
           <section id="ai" className="pf-guide-card" tabIndex={-1}>
             <h2><Sparkles size={20} /> AI Generate</h2>
-            <p>Bring your own Anthropic and Replicate keys. PixelForge stores keys only in browser local storage and places generated images into new raster layers.</p>
+            <p>Bring your own Anthropic and Replicate keys. PixelForge keeps them in this tab&apos;s session storage, so they clear when you close the tab. Replicate does not accept requests straight from a web page, so image requests go through a CORS proxy you set in AI Settings, and your Replicate key passes through that proxy. Only use a proxy you run or trust. Generated images land in new raster layers.</p>
           </section>
 
           <section id="saving" className="pf-guide-card" tabIndex={-1}>

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  Undo2, Redo2, Save, FolderOpen, Download, ZoomIn, ZoomOut, Maximize2, Menu, X, ChevronDown,
+  Undo2, Redo2, Save, FolderOpen, Download, ZoomIn, ZoomOut, Maximize2, Menu, X, ChevronDown, Home,
 } from "lucide-react";
+import { ROUTES, routeHref } from "../routes.js";
 
 const ADJUSTMENT_MENU_ITEMS = [
   ["Brightness…", "open", "brightness"],
@@ -56,6 +57,7 @@ export default function EditorMenu({
   saveButtonLabel,
   saveButtonTitle,
   canUseFileSave,
+  onGoHome,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState(null);
@@ -93,11 +95,29 @@ export default function EditorMenu({
     { key: kind },
   );
 
+  const goHome = () => {
+    setMobileOpen(false);
+    setOpenMenu(null);
+    onGoHome?.();
+  };
+
+  // The brand doubles as the way back to the launcher. It stays a real link so
+  // middle click and open in new tab work; a plain click goes through onGoHome
+  // so the editor can warn about unsaved work first.
   const brand = (
-    <span className="pf-menu-brand">
+    <a
+      className="pf-menu-brand"
+      href={routeHref(ROUTES.home)}
+      title="PixelForge home"
+      onClick={event => {
+        if (!onGoHome || event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1) return;
+        event.preventDefault();
+        goHome();
+      }}
+    >
       <span className="pf-brand-mark" aria-hidden="true" />
       <span className="pf-brand-name">PixelForge</span>
-    </span>
+    </a>
   );
 
   const menuButton = (menuId, label) => (
@@ -139,6 +159,8 @@ export default function EditorMenu({
           {menuButton("file", "File")}
           {openMenu === "file" && (
             <div className="pf-menu-popover" role="menu" aria-label="File menu">
+              {onGoHome && menuItem("Home", goHome)}
+              {onGoHome && <div className="pf-menu-rule" />}
               {menuItem("New Document", handleNewDocument)}
               {menuItem("Import Image", handleImportImage)}
               {menuItem("Paste Image", handlePaste, { shortcut: "Cmd V" })}
@@ -206,9 +228,9 @@ export default function EditorMenu({
 
       <div className="pf-menu-meta">
         <span className="pf-menu-chip accent">{toolMeta.label}</span>
-        {activeLayer && <span className="pf-menu-chip">{activeLayer.name}</span>}
+        {activeLayer && <span className="pf-menu-chip pf-menu-chip-layer" title={activeLayer.name}>{activeLayer.name}</span>}
         <button className="pf-menu-chip pf-menu-chip-button" type="button" onClick={onResizeDocument} title="Resize the current document">{docW} × {docH}</button>
-        <span className="pf-menu-chip">{isDirty ? "Unsaved" : lastSavedAt ? `Saved ${new Date(lastSavedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Clean"}</span>
+        <span className="pf-menu-chip pf-menu-chip-status">{isDirty ? "Unsaved" : lastSavedAt ? `Saved ${new Date(lastSavedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Clean"}</span>
       </div>
 
       <div className="pf-menu-r">
@@ -228,6 +250,7 @@ export default function EditorMenu({
               <button className="pf-icon-btn" type="button" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={16} /></button>
             </div>
             <div className="pf-mobile-menu-grid">
+              {onGoHome && <button className="pf-mbtn" onClick={goHome}><Home size={12} /> Home</button>}
               <button className="pf-mbtn" onClick={() => runMobileAction(handleNewDocument)}>New</button>
               <button className={`pf-mbtn ${!hasArtwork ? "primary" : ""}`} onClick={() => runMobileAction(handleImportImage)}>Import</button>
               <button className="pf-mbtn" onClick={() => runMobileAction(handlePaste)}>Paste</button>

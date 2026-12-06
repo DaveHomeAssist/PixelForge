@@ -1530,6 +1530,21 @@
   }
 }
 
+/* Compact starter: a short strip pinned to the bottom of the canvas. The full
+   action list already sits in the Tool tab, so it is not repeated here. */
+.pf-starter.compact {
+  align-items: flex-end;
+  padding: 10px;
+}
+.pf-starter.compact .pf-starter-card {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+}
+.pf-starter.compact .pf-starter-copy {
+  margin-top: 4px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pf *,
   .pf *::before,
@@ -1755,10 +1770,20 @@
   gap: 9px;
   min-width: max-content;
   color: var(--pf-text);
+  text-decoration: none;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
+}
+.pf-menu-brand:hover .pf-brand-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pf-menu-brand:focus-visible {
+  outline: 2px solid var(--pf-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 .pf .pf-brand-mark {
@@ -2418,6 +2443,51 @@
   border: 1px dashed rgba(255, 255, 255, 0.16);
   border-radius: var(--pf-radius);
   background: rgba(255, 255, 255, 0.025);
+}
+
+/* Keep the top bar on one row between the compact breakpoint and wide
+   desktops. The menus and right hand controls never wrap; the status chips
+   give way instead, least useful first, and clip as a last resort. */
+@media (min-width: 921px) {
+  .pf-menu {
+    flex-wrap: nowrap;
+  }
+  .pf-menu-group,
+  .pf-menu-r {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .pf-menu-meta {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .pf-menu-meta .pf-menu-chip {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .pf-menu-chip-layer {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+    line-height: 28px;
+  }
+}
+
+@media (max-width: 1480px) {
+  .pf-menu-chip-layer,
+  .pf-menu-chip-status {
+    display: none;
+  }
+}
+
+@media (max-width: 1280px) {
+  .pf-menu-meta .pf-menu-chip.accent {
+    display: none;
+  }
 }
 
 @media (max-width: 1120px) {

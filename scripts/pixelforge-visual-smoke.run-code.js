@@ -10,7 +10,7 @@ async (page) => {
   ];
   const designedPages = [
     { key: "home", hash: "#/home", selector: ".pf-route-home", text: "Canvas presets" },
-    { key: "templates", hash: "#/templates", selector: ".pf-route-templates", text: "Template gallery" },
+    { key: "templates", hash: "#/templates", selector: ".pf-route-templates", text: "Canvas sizes" },
     { key: "guide", hash: "#/guide", selector: ".pf-route-guide", text: "The friendly guide to PixelForge" },
     { key: "onboarding", hash: "#/onboarding", selector: ".pf-route-onboarding", text: "Welcome to" },
     { key: "brand", hash: "#/brand", selector: ".pf-route-brand", text: "PixelForge brand system" },
