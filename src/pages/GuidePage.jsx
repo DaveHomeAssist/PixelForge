@@ -55,7 +55,7 @@ export default function GuidePage({ navigate }) {
       <section className="pf-guide-hero">
         <span className="pf-page-eyebrow"><BookOpen size={15} /> User Guide</span>
         <h1>The friendly guide to PixelForge</h1>
-        <p>A browser-based drawing studio that blends raster painting, vector shapes, text, and AI generation on one layered canvas. Open it, draw something, save a project, or export a PNG.</p>
+        <p>A layered image editor in your browser: paint, edit images, add shapes and text, and export PNG, JPG or WebP. Nothing to install. Open it, make something, save a project, or export an image.</p>
       </section>
 
       <div className="pf-guide-layout">
