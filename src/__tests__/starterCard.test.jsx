@@ -1,0 +1,67 @@
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import PixelForge from "../PixelForge.jsx";
+
+vi.mock("../render.js", async (importOriginal) => {
+  const actual = await importOriginal();
+  return { ...actual, renderEditor: vi.fn() };
+});
+
+class ResizeObserverMock {
+  observe() {}
+  disconnect() {}
+}
+
+function mockCompact(matches) {
+  window.matchMedia = vi.fn().mockImplementation(query => ({
+    matches,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+  }));
+}
+
+describe("starter card", () => {
+  const originalMatchMedia = window.matchMedia;
+  beforeEach(() => {
+    window.localStorage.clear();
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, value: 1000 });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, value: 800 });
+    if (!globalThis.requestAnimationFrame) {
+      globalThis.requestAnimationFrame = callback => window.setTimeout(() => callback(performance.now()), 0);
+      globalThis.cancelAnimationFrame = id => window.clearTimeout(id);
+    }
+    globalThis.ResizeObserver = ResizeObserverMock;
+    window.ResizeObserver = ResizeObserverMock;
+  });
+  afterEach(() => {
+    cleanup();
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it("goes away on the first press on the canvas", async () => {
+    mockCompact(false);
+    await act(async () => {
+      render(<PixelForge />);
+    });
+    expect(screen.getByText("Starter Actions")).toBeTruthy();
+    await act(async () => {
+      fireEvent.pointerDown(document.querySelector(".pf-viewport canvas"), { pointerId: 1, button: 0, clientX: 20, clientY: 20 });
+    });
+    expect(screen.queryByText("Starter Actions")).toBeNull();
+  });
+
+  it("shows a short strip without repeating the panel actions on compact widths", async () => {
+    mockCompact(true);
+    await act(async () => {
+      render(<PixelForge />);
+    });
+    const card = document.querySelector(".pf-starter.compact .pf-starter-card");
+    expect(card).toBeTruthy();
+    expect(card.querySelector(".pf-next-card")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(document.querySelector(".pf-starter")).toBeNull();
+  });
+});

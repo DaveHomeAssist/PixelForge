@@ -21,6 +21,13 @@ describe("createDefaultDocument", () => {
     expect(pixel[1]).toBe(0);   // G
     expect(pixel[2]).toBe(0);   // B
   });
+
+  it("leaves the background clear for the transparent launcher fill", () => {
+    const { doc } = createDefaultDocument(2, 2, "rgba(0, 0, 0, 0)");
+    const bg = doc.layers[doc.order[0]];
+    const pixel = bg.canvas.getContext("2d").getImageData(0, 0, 1, 1).data;
+    expect(pixel[3]).toBe(0);
+  });
 });
 
 describe("buildProjectPayload + hydrateProject round-trip", () => {

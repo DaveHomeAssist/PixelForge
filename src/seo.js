@@ -1,6 +1,7 @@
 import { normalizeRoute, ROUTES } from "./routes.js";
 
-export const SITE_BASE_URL = "https://davehomeassist.github.io/PixelForge/";
+const MIRROR_CANONICAL_URL = import.meta.env.VITE_MIRROR_CANONICAL_URL;
+export const SITE_BASE_URL = MIRROR_CANONICAL_URL || "https://davehomeassist.github.io/PixelForge/";
 
 const ROUTE_PATHS = {
   [ROUTES.home]: "",
@@ -13,12 +14,12 @@ const ROUTE_PATHS = {
 
 export const SEO_ROUTES = {
   [ROUTES.home]: {
-    title: "PixelForge | Browser Pixel Art and Image Editor",
-    description: "Create pixel art, layered raster edits, vector shapes, text, and AI-generated imagery in PixelForge, a browser-based editor for quick creative work.",
+    title: "PixelForge | Layered Image Editor in Your Browser",
+    description: "A layered image editor in your browser: paint, edit images, add shapes and text, and export PNG, JPG or WebP. Nothing to install.",
   },
   [ROUTES.templates]: {
-    title: "PixelForge Templates | Start Pixel, UI, and Game Art Faster",
-    description: "Browse PixelForge starter canvases for pixel character sheets, retro UI kits, tilesets, album covers, stream overlays, and emote packs.",
+    title: "PixelForge Templates | Canvas Sizes for Pixel, UI, and Game Art",
+    description: "Start a blank PixelForge canvas at a size made for pixel character sheets, retro UI layouts, tilesets, album covers, stream overlays, or emotes.",
   },
   [ROUTES.guide]: {
     title: "PixelForge Guide | Tools, Layers, Export, and Shortcuts",
@@ -42,17 +43,32 @@ function absoluteUrl(path) {
   return new URL(path, SITE_BASE_URL).href;
 }
 
-export function getCanonicalUrl(route) {
-  const normalized = normalizeRoute(route);
-  return absoluteUrl(ROUTE_PATHS[normalized] ?? ROUTE_PATHS[ROUTES.home]);
+// Every route renders from the one root page through a hash route, and the
+// route .html files are redirect stubs back to that page. Crawlers ignore the
+// hash, so the root page is the only canonical URL. The per route stub URL is
+// still used as og:url, because that is the address people share.
+export function getCanonicalUrl() {
+  return MIRROR_CANONICAL_URL || SITE_BASE_URL;
 }
+
+export function getShareUrl(route) {
+  const normalized = normalizeRoute(route);
+  return MIRROR_CANONICAL_URL || absoluteUrl(ROUTE_PATHS[normalized] ?? ROUTE_PATHS[ROUTES.home]);
+}
+
+export const SOCIAL_IMAGE = {
+  url: absoluteUrl("og-image.png"),
+  width: "1200",
+  height: "630",
+};
 
 export function getSeoForRoute(route) {
   const normalized = normalizeRoute(route);
   return {
     ...SEO_ROUTES[normalized],
     route: normalized,
-    canonicalUrl: getCanonicalUrl(normalized),
+    canonicalUrl: getCanonicalUrl(),
+    shareUrl: getShareUrl(normalized),
   };
 }
 
@@ -93,12 +109,16 @@ export function setDocumentSeo(route) {
   setCanonical(seo.canonicalUrl);
   setMetaName("description", seo.description);
   setMetaName("robots", "index,follow");
-  setMetaName("twitter:card", "summary");
+  setMetaName("twitter:card", "summary_large_image");
   setMetaName("twitter:title", seo.title);
   setMetaName("twitter:description", seo.description);
+  setMetaName("twitter:image", SOCIAL_IMAGE.url);
   setMetaProperty("og:site_name", "PixelForge");
   setMetaProperty("og:type", "website");
   setMetaProperty("og:title", seo.title);
   setMetaProperty("og:description", seo.description);
-  setMetaProperty("og:url", seo.canonicalUrl);
+  setMetaProperty("og:url", seo.shareUrl);
+  setMetaProperty("og:image", SOCIAL_IMAGE.url);
+  setMetaProperty("og:image:width", SOCIAL_IMAGE.width);
+  setMetaProperty("og:image:height", SOCIAL_IMAGE.height);
 }

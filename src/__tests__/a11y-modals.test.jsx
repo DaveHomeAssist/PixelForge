@@ -21,6 +21,7 @@ vi.mock("../ai/storage.js", () => ({
 }));
 
 vi.mock("../ai/providers/index.js", () => ({
+  supportsExternalProxy: true,
   listProviders: () => [{ id: "replicate", label: "Replicate" }],
   DEFAULT_PROVIDER_ID: "replicate",
 }));

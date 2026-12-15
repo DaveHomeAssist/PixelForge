@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { getApiConfig, setApiConfig, clearApiConfig } from "../ai/storage.js";
-import { listProviders, DEFAULT_PROVIDER_ID } from "../ai/providers/index.js";
+import { listProviders, DEFAULT_PROVIDER_ID, supportsExternalProxy } from "../ai/providers/index.js";
 import useFocusTrap from "../hooks/useFocusTrap.js";
 
 export default function AISettingsModal({ onClose, onSaved }) {
@@ -20,7 +20,7 @@ export default function AISettingsModal({ onClose, onSaved }) {
       anthropicKey: anthropicKey.trim(),
       providerId,
       providerKey: providerKey.trim(),
-      providerProxyUrl: providerProxyUrl.trim(),
+      ...(supportsExternalProxy ? { providerProxyUrl: providerProxyUrl.trim() } : {}),
     });
     onSaved?.();
     onClose?.();
@@ -69,48 +69,55 @@ export default function AISettingsModal({ onClose, onSaved }) {
             </div>
           </div>
 
-          <div className="pf-prop-row">
-            <span className="pf-prop-label">Provider</span>
-            <div className="pf-prop-val">
-              <select value={providerId} onChange={e => setProviderId(e.target.value)} aria-label="Image provider">
-                {listProviders().map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
-              </select>
+          {supportsExternalProxy ? (<>
+            <div className="pf-prop-row">
+              <span className="pf-prop-label">Provider</span>
+              <div className="pf-prop-val">
+                <select value={providerId} onChange={e => setProviderId(e.target.value)} aria-label="Image provider">
+                  {listProviders().map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                </select>
+              </div>
             </div>
-          </div>
 
-          <div className="pf-prop-row">
-            <span className="pf-prop-label">Provider key</span>
-            <div className="pf-prop-val">
-              <input
-                type="password"
-                value={providerKey}
-                onChange={e => setProviderKey(e.target.value)}
-                placeholder="r8_..."
-                aria-label="Provider API key"
-                style={{ width: "100%" }}
-              />
+            <div className="pf-prop-row">
+              <span className="pf-prop-label">Provider key</span>
+              <div className="pf-prop-val">
+                <input
+                  type="password"
+                  value={providerKey}
+                  onChange={e => setProviderKey(e.target.value)}
+                  placeholder="r8_..."
+                  aria-label="Provider API key"
+                  style={{ width: "100%" }}
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="pf-prop-row">
-            <span className="pf-prop-label">CORS proxy URL</span>
-            <div className="pf-prop-val">
-              <input
-                type="text"
-                value={providerProxyUrl}
-                onChange={e => setProviderProxyUrl(e.target.value)}
-                placeholder="https://replicate-proxy.example.workers.dev"
-                aria-label="Provider CORS proxy URL"
-                style={{ width: "100%" }}
-              />
+            <div className="pf-prop-row">
+              <span className="pf-prop-label">CORS proxy URL</span>
+              <div className="pf-prop-val">
+                <input
+                  type="text"
+                  value={providerProxyUrl}
+                  onChange={e => setProviderProxyUrl(e.target.value)}
+                  placeholder="https://replicate-proxy.example.workers.dev"
+                  aria-label="Provider CORS proxy URL"
+                  style={{ width: "100%" }}
+                />
+              </div>
             </div>
-          </div>
-          <p className="pf-field-help">
-            Replicate's API blocks direct browser calls (no CORS headers). Requests are sent
-            through this proxy, which must forward them to api.replicate.com and add CORS
-            headers. Your provider key passes through the proxy, so only use one you run
-            yourself.
-          </p>
+            <p className="pf-field-help">
+              Replicate's API blocks direct browser calls (no CORS headers). Requests are sent
+              through this proxy, which must forward them to api.replicate.com and add CORS
+              headers. Your provider key passes through the proxy, so only use one you run
+              yourself.
+            </p>
+          </>) : (
+            <p className="pf-field-help">
+              Replicate image generation requires an external proxy. Configure it in
+              {" "}<a href="https://davehomeassist.github.io/PixelForge/">standalone PixelForge</a>.
+            </p>
+          )}
 
           <div className="pf-modal-actions" style={{ marginTop: 16, display: "flex", gap: 8, justifyContent: "flex-end" }}>
             <button type="button" className="pf-chip-btn" onClick={clear}>Clear keys</button>

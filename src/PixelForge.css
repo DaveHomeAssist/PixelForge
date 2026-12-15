@@ -237,11 +237,11 @@
   color: var(--pf-text);
 }
 .pf-menu-item kbd {
-  border: 1px solid rgba(204, 189, 169, 0.72);
+  border: 1px solid var(--pf-line);
   border-radius: 6px;
   padding: 2px 5px;
   color: var(--pf-muted);
-  background: rgba(255,255,255,0.58);
+  background: var(--pf-panel-soft);
   font-family: "IBM Plex Mono", "SFMono-Regular", "Menlo", monospace;
   font-size: 10px;
   letter-spacing: 0;
@@ -1059,8 +1059,8 @@
 .pf-command-item {
   min-height: 40px;
   border-radius: 12px;
-  border: 1px solid rgba(204, 189, 169, 0.8);
-  background: rgba(255,255,255,0.84);
+  border: 1px solid var(--pf-line);
+  background: var(--pf-panel-soft);
   color: var(--pf-text);
   display: flex;
   align-items: center;
@@ -1069,8 +1069,10 @@
   padding: 0 12px;
   cursor: pointer;
 }
-.pf-command-item:hover {
-  border-color: rgba(42,111,151,0.24);
+.pf-command-item:hover,
+.pf-command-item:focus-visible {
+  border-color: rgba(var(--pf-accent-rgb), 0.42);
+  background: rgba(var(--pf-accent-rgb), 0.11);
   color: var(--pf-accent-strong);
 }
 .pf-command-item:disabled {
@@ -1528,6 +1530,21 @@
   }
 }
 
+/* Compact starter: a short strip pinned to the bottom of the canvas. The full
+   action list already sits in the Tool tab, so it is not repeated here. */
+.pf-starter.compact {
+  align-items: flex-end;
+  padding: 10px;
+}
+.pf-starter.compact .pf-starter-card {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+}
+.pf-starter.compact .pf-starter-copy {
+  margin-top: 4px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pf *,
   .pf *::before,
@@ -1753,13 +1770,23 @@
   gap: 9px;
   min-width: max-content;
   color: var(--pf-text);
+  text-decoration: none;
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
 }
+.pf-menu-brand:hover .pf-brand-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pf-menu-brand:focus-visible {
+  outline: 2px solid var(--pf-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
 
-.pf-brand-mark {
+.pf .pf-brand-mark {
   width: 24px;
   height: 24px;
   border-radius: 7px;
@@ -1770,7 +1797,7 @@
   position: relative;
 }
 
-.pf-brand-mark::after {
+.pf .pf-brand-mark::after {
   content: "";
   position: absolute;
   inset: 5px;
@@ -2254,6 +2281,8 @@
 .pf-search-input:focus {
   border-color: rgba(var(--pf-accent-rgb), 0.66);
   box-shadow: 0 0 0 3px rgba(var(--pf-accent-rgb), 0.14);
+  /* Override the legacy light focus fill, which left light text on white. */
+  background: #101215;
   outline: none;
 }
 
@@ -2416,6 +2445,59 @@
   background: rgba(255, 255, 255, 0.025);
 }
 
+/* Keep the top bar on one row between the compact breakpoint and wide
+   desktops. The menus and right hand controls never wrap; the status chips
+   give way instead, least useful first, and clip as a last resort. */
+@media (min-width: 1121px) {
+  .pf-menu {
+    flex-wrap: nowrap;
+  }
+  .pf-menu-group,
+  .pf-menu-r {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .pf-menu-meta {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .pf-menu-meta .pf-menu-chip {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .pf-menu-chip-layer {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+    line-height: 28px;
+  }
+}
+
+@media (max-width: 1480px) {
+  .pf-menu-chip-layer,
+  .pf-menu-chip-status {
+    display: none;
+  }
+}
+
+@media (max-width: 1280px) {
+  .pf-menu-meta .pf-menu-chip.accent {
+    display: none;
+  }
+  /* Narrow desktops and tablets: keep the logo mark (still the Home link)
+     and drop the wordmark; zoom stays on Fit, the View menu and shortcuts. */
+  .pf-menu-group .pf-menu-brand .pf-brand-name,
+  .pf-menu-r .pf-zoom,
+  .pf-menu-r .pf-mbtn[title="Zoom in"],
+  .pf-menu-r .pf-mbtn[title="Zoom out"] {
+    display: none;
+  }
+}
+
 @media (max-width: 1120px) {
   .pf-menu-meta {
     display: none;
@@ -2429,6 +2511,13 @@
 @media (max-width: 920px) {
   .pf-menu {
     padding: 0 10px;
+  }
+
+  /* File, Edit, Save and Export are hidden below 920px, so the menu sheet
+     button must show across the same range, not only at 640px and below. */
+  .pf-mobile-menu-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
   }
 
   .pf-menu-group .pf-menu-brand,
@@ -2461,5 +2550,25 @@
 
   .pf-status {
     display: none;
+  }
+}
+
+/* Desktop editor fills exactly one screen: the page itself never scrolls.
+   On short screens the tool rail scrolls inside its own column instead of
+   pushing the status bar below the fold. */
+@media (min-width: 921px) {
+  .pf {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .pf-toolbar {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .pf-toolbar > * {
+    flex-shrink: 0;
   }
 }
