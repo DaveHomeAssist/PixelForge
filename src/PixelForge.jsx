@@ -43,6 +43,7 @@ import {
 } from "./utils.js";
 import { renderEditor } from "./render.js";
 import { consumeLaunchIntent } from "./launchIntent.js";
+import { navigateToRoute, ROUTES } from "./routes.js";
 import { commitFloat } from "./marquee.js";
 import { cropToRect, trimTransparent, rotateCanvas, flipCanvas } from "./canvasOps.js";
 import { hitShape } from "./shapes.js";
@@ -713,6 +714,13 @@ export default function PixelForge() {
     media.addListener(sync);
     return () => media.removeListener(sync);
   }, []);
+
+  // Leaving the editor unmounts it. Autosave keeps a recoverable draft, but a
+  // confirm still guards unsaved work the same way the beforeunload prompt does.
+  const goHome = useCallback(() => {
+    if (isDirty && !window.confirm("You have unsaved changes. Leave the editor? PixelForge keeps an autosave draft you can recover when you come back.")) return;
+    navigateToRoute(ROUTES.home);
+  }, [isDirty]);
 
   /* ─── Init ─── */
   useEffect(() => {
@@ -1542,6 +1550,7 @@ export default function PixelForge() {
         saveButtonLabel={saveButtonLabel}
         saveButtonTitle={saveButtonTitle}
         canUseFileSave={canUseFileSave}
+        onGoHome={goHome}
       />
 
       {/* ── Body ── */}
@@ -1583,6 +1592,9 @@ export default function PixelForge() {
         {/* ── Canvas Viewport ── */}
         <div ref={vpRef} className={`pf-viewport ${isDragHover ? "pf-viewport-drag-hover" : ""}`} style={{ cursor: cursorStyle }}
           onPointerDown={e => {
+            // The first touch on the canvas itself puts the starter card away;
+            // presses on the card's own buttons are handled by the card.
+            if (showStarterOverlay && !e.target.closest?.(".pf-starter-card")) setStarterDismissed(true);
             onDown(e);
             startLongPress(e, (x, y) => {
               const record = findShapeAtViewportPoint(x, y);
@@ -1642,7 +1654,21 @@ export default function PixelForge() {
               onCancel={cancelEditingText}
             />
           )}
-          {showStarterOverlay && (
+          {showStarterOverlay && isCompactUI && (
+            <div className="pf-starter compact">
+              <div className="pf-starter-card">
+                <div className="pf-starter-kicker">Starter Actions</div>
+                <div className="pf-starter-copy">
+                  Tap the canvas to start drawing. Suggested next steps are in the Tool tab below.
+                </div>
+                <div className="pf-recent-row" style={{ marginTop: 10, marginBottom: 0 }}>
+                  <button className="pf-chip-btn" onClick={() => setStarterDismissed(true)}>Got it</button>
+                  <button className="pf-chip-btn" onClick={() => { setStarterDismissed(true); updatePrefs(prev => mergePrefs(prev, { behaviorPrefs: { showStarterActions: false } })); }}>Hide Starter Tips</button>
+                </div>
+              </div>
+            </div>
+          )}
+          {showStarterOverlay && !isCompactUI && (
             <div className="pf-starter">
               <div className="pf-starter-card">
                 <div className="pf-starter-kicker">Starter Actions</div>
