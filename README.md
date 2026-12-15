@@ -2,7 +2,7 @@
 
 **Live demo:** https://davehomeassist.github.io/PixelForge/
 
-PixelForge is a lightweight browser-based drawing surface that mixes raster painting and vector shape layers in a single React app. Saves to a local `.pforge` project file, exports to PNG, autosaves to IndexedDB for crash recovery.
+PixelForge is a layered image editor in your browser: paint, edit images, add shapes and text, and export PNG, JPG or WebP. Nothing to install. It saves to a local `.pforge` project file and autosaves to IndexedDB for crash recovery.
 
 ## Features
 

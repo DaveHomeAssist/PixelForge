@@ -124,6 +124,8 @@ export default function LayersSection({
             style={{ flex: 1 }}
             min={0}
             max={100}
+            aria-label="Layer opacity"
+            aria-valuetext={`${layerOpacityValue}%`}
             value={layerOpacityValue}
             onPointerDown={beginLayerOpacityEdit}
             onChange={e => handleLayerOpacityInput(e.target.value)}
