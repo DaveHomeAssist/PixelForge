@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import EditorMenu from "../components/EditorMenu.jsx";
 
@@ -107,5 +107,24 @@ describe("EditorMenu", () => {
     fireEvent.click(screen.getByRole("button", { name: /edit/i }));
 
     expect(screen.getByRole("menuitem", { name: /deselect/i }).disabled).toBe(true);
+  });
+
+  it("links the brand to Home and offers Home in the File menu and mobile sheet", () => {
+    const onGoHome = vi.fn();
+    renderMenu({ onGoHome });
+
+    const brandLink = screen.getByRole("link", { name: /pixelforge/i });
+    expect(brandLink.getAttribute("href")).toBe("#/home");
+    fireEvent.click(brandLink);
+    expect(onGoHome).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: /file/i }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Home" }));
+    expect(onGoHome).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const sheet = screen.getByRole("dialog", { name: "Editor menu" });
+    fireEvent.click(within(sheet).getByRole("button", { name: /home/i }));
+    expect(onGoHome).toHaveBeenCalledTimes(3);
   });
 });

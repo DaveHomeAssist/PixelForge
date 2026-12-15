@@ -130,7 +130,7 @@ async (page) => {
     expect(/^PixelForge\b/.test(title), "App title loads", { title, url: page.url() });
     expect(await page.locator(".pf-route-home").isVisible().catch(() => false), "Home launcher route renders at root", { url: page.url() });
 
-    await routeCheck("#/templates", ".pf-route-templates", "Template gallery", "Templates route renders");
+    await routeCheck("#/templates", ".pf-route-templates", "Canvas sizes", "Templates route renders");
     await routeCheck("#/guide", ".pf-route-guide", "The friendly guide to PixelForge", "Guide route renders");
     await routeCheck("#/onboarding", ".pf-route-onboarding", "Welcome to", "Onboarding route renders");
     await routeCheck("#/brand", ".pf-route-brand", "PixelForge brand system", "Brand route renders");

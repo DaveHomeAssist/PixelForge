@@ -1,4 +1,4 @@
-import { DEFAULT_W, DEFAULT_H, DEFAULT_BG } from "./constants.js";
+import { DEFAULT_W, DEFAULT_H, DEFAULT_BG, DEFAULT_PRIMARY } from "./constants.js";
 import { clamp } from "./utils.js";
 
 // Launch intent is the handoff contract between the launcher pages (home,
@@ -9,12 +9,17 @@ export const LAUNCH_INTENT_KEY = "PixelForge.launchDraft.v1";
 export const MIN_LAUNCH_DIM = 64;
 export const MAX_LAUNCH_DIM = 8192;
 
-// Backgrounds the document model can honor today. createDefaultDocument fills
-// the background layer with one solid color, so only solid fills map. Any
-// other launcher choice is reported back to the caller as unsupported instead
-// of being silently replaced.
+// Backgrounds the launcher offers, mapped to the fill createDefaultDocument
+// paints into the background layer. Transparent is a fully clear fill, so the
+// editor checkerboard shows through and exports keep alpha. Dark matches the
+// editor dark surface, accent matches the default primary color. Any other
+// value is reported back to the caller as unsupported instead of being
+// silently replaced.
 export const LAUNCH_BACKGROUNDS = {
   white: DEFAULT_BG,
+  transparent: "rgba(0, 0, 0, 0)",
+  dark: "#15191e",
+  accent: DEFAULT_PRIMARY,
 };
 
 function toLaunchDim(value, fallback) {

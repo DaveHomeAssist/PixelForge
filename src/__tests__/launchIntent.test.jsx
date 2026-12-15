@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PixelForge from "../PixelForge.jsx";
 import { renderEditor } from "../render.js";
 import {
+  LAUNCH_BACKGROUNDS,
   LAUNCH_INTENT_KEY,
   consumeLaunchIntent,
   normalizeLaunchIntent,
@@ -51,12 +52,20 @@ describe("launchIntent contract", () => {
   });
 
   it("clamps dimensions to the document model and reports unsupported backgrounds", () => {
-    const intent = normalizeLaunchIntent({ width: "20000", height: "12", background: "dark" });
+    const intent = normalizeLaunchIntent({ width: "20000", height: "12", background: "plaid" });
     expect(intent.width).toBe(8192);
     expect(intent.height).toBe(64);
     expect(intent.background).toBeNull();
-    expect(intent.requestedBackground).toBe("dark");
+    expect(intent.requestedBackground).toBe("plaid");
     expect(intent.backgroundSupported).toBe(false);
+  });
+
+  it("supports every background the launcher offers", () => {
+    for (const background of ["white", "transparent", "dark", "accent"]) {
+      const intent = normalizeLaunchIntent({ width: 512, height: 512, background });
+      expect(intent.backgroundSupported).toBe(true);
+      expect(intent.background).toBe(LAUNCH_BACKGROUNDS[background]);
+    }
   });
 
   it("falls back to defaults for garbage input", () => {
