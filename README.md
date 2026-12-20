@@ -6,16 +6,28 @@ PixelForge is a layered image editor in your browser: paint, edit images, add sh
 
 ## Features
 
-- Raster brush and eraser tools
-- Vector rectangle, ellipse, and line tools
-- Layers with visibility, opacity, and 12 blend modes
-- Undo/redo (80-entry history)
-- Project save/load via the File System Access API (browser download fallback)
-- PNG export
+- **Raster tools:** Brush (Soft, Pencil, Spray, Marker presets), Eraser, Bucket Fill, Gradient
+- **Selection tools:** Marquee, Lasso, Magic Wand (raster layers)
+- **Vector tools:** Rectangle, Ellipse, Polygon, Star, Line, Pen Path
+- **Universal tools:** Move, Hand, Text, Eyedropper
+- Raster, vector and text layers with visibility, lock, opacity and 12 blend modes
+- Image menu: resize canvas, crop to selection, trim, rotate 90, flip
+- Undo/redo (80-entry history) and a command palette (`Cmd/Ctrl+K`)
+- Import by drag and drop, clipboard paste or **File → Import Image**
+- Export PNG, JPG or WebP with scale, quality, background and selected-region options
+- Project save/load as `.pforge` via the File System Access API (browser download fallback)
 - IndexedDB autosave with draft recovery
 - Keyboard shortcuts for every tool
 - Mobile/compact UI for small viewports
 - Apple Pencil / stylus input with pressure-sensitive brushes and palm rejection
+- Optional AI generate: bring your own Anthropic and Replicate keys (see Security notes)
+
+## Documentation
+
+- In-app guide: [#/guide](https://davehomeassist.github.io/PixelForge/#/guide) (source: `src/pages/GuidePage.jsx`)
+- Long-form guide: [docs/USER_GUIDE.md](./docs/USER_GUIDE.md)
+- Feature flag status: [docs/PHASE_6_5_RELEASE_NOTES.md](./docs/PHASE_6_5_RELEASE_NOTES.md)
+- May 2026 UI audit with current status: [docs/UI_AUDIT_2026-05-04.md](./docs/UI_AUDIT_2026-05-04.md)
 
 ## Browser support
 
@@ -65,7 +77,7 @@ Avoid keeping the working tree in an iCloud-synced Desktop folder. iCloud can cr
 
 ## History
 
-See [implementation_plan.txt](./implementation_plan.txt) for the stabilization log.
+The git log and closed pull requests are the change record. [implementation_plan.txt](./implementation_plan.txt) is the archived April to October 2026 stabilization log.
 
 ## License
 
