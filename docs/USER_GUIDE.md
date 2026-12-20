@@ -1,8 +1,10 @@
 # PixelForge — User Guide
 
-PixelForge is a browser-based drawing app that mixes raster painting with vector shapes on a single layered canvas. Paint with a brush, place shapes, drop in photos, type headlines, generate images with AI — then save a project file or export a PNG.
+PixelForge is a layered image editor in your browser: paint, edit images, add shapes and text, and export PNG, JPG or WebP. Nothing to install.
 
-Open it in a browser and start drawing. Save a `.pforge` file or export a PNG.
+Raster, vector and text layers share one canvas. Save a `.pforge` project file to keep working later, or export a flattened image.
+
+The same guide, in short form, lives inside the app at **User Guide** (`#/guide`).
 
 ---
 
@@ -14,7 +16,7 @@ Open it in a browser and start drawing. Save a `.pforge` file or export a PNG.
 - [Layers](#layers)
 - [Working with images](#working-with-images)
 - [Text](#text)
-- [Selection (marquee)](#selection-marquee)
+- [Selection](#selection)
 - [AI generate](#ai-generate)
 - [Saving and autosave](#saving-and-autosave)
 - [Keyboard shortcuts](#keyboard-shortcuts)
@@ -27,7 +29,7 @@ Open it in a browser and start drawing. Save a `.pforge` file or export a PNG.
 ## Getting started
 
 1. Open PixelForge in your browser.
-2. Click **New** (top left) to set canvas size and background, or accept the default 1200 × 800 white canvas.
+2. Choose **File → New Document** to set canvas size and background, or accept the default 1200 × 800 canvas. The Home page also offers canvas presets (Square, Portrait, Landscape, Story).
 3. Pick a tool from the left toolbar and start drawing.
 4. Save anytime with **Save** (Chrome/Edge) or **Download** (Firefox/Safari). PixelForge also autosaves a draft — if your browser crashes, you'll be offered recovery next time.
 
@@ -39,7 +41,7 @@ If you're coming back to an unsaved project, PixelForge detects the autosaved dr
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│ [Menu: New Import Resize Open Save Export ✨ Undo Redo] │
+│ [File Edit Image View]  [Export] [Undo Redo Zoom Fit]   │
 ├──────┬──────────────────────────────────┬──────────────┤
 │ Tool │                                  │ Right panel: │
 │ bar  │        Canvas viewport           │ - Suggested  │
@@ -50,7 +52,7 @@ If you're coming back to an unsaved project, PixelForge detects the autosaved dr
 └──────┴──────────────────────────────────┴──────────────┘
 ```
 
-- **Top menu** — document operations, undo/redo, zoom controls, ✨ AI generate
+- **Top menu** — File, Edit, Image and View menus, Export, undo/redo, zoom controls and the command palette (`Cmd/Ctrl+K`). AI generate is **File → Generate Image**. On compact screens the menus move into the ☰ sheet.
 - **Left toolbar** — tools plus primary/secondary color wells
 - **Canvas viewport** — the active document; pan with Space + drag, zoom with mouse wheel
 - **Right panel** — context-sensitive sections for the active tool, selection, colors, and layers
@@ -65,12 +67,20 @@ On small screens the right panel collapses to a tab strip (Next / Tool / Selecti
 | Icon | Tool | Shortcut | What it does |
 |---|---|---|---|
 | ◱ | **Move** | `V` | Drag whole layers or selected vector shapes |
-| ⬚ | **Marquee** | `M` | Select a rectangle of pixels on a raster layer |
+| ✋ | **Hand** | `H` | Pan the canvas |
+| ⬚ | **Marquee Select** | `M` | Select a rectangle of pixels on a raster layer |
+| ➰ | **Lasso Select** | `A` | Select a freehand region on a raster layer |
+| ✨ | **Magic Wand** | `W` | Select pixels of similar color on a raster layer |
 | ✎ | **Brush** | `B` | Paint with color, size, opacity, and a preset style |
 | ✕ | **Eraser** | `E` | Erase pixels from a raster layer |
+| ▧ | **Bucket Fill** | `G` | Fill a region of similar color on a raster layer |
+| ◐ | **Gradient** | `N` | Paint a color gradient on a raster layer |
 | ▢ | **Rectangle** | `R` | Draw a rectangle on a vector layer |
 | ○ | **Ellipse** | `O` | Draw an ellipse or circle |
+| ⬠ | **Polygon** | `P` | Draw a regular polygon on a vector layer |
+| ☆ | **Star** | `S` | Draw a star on a vector layer |
 | ─ | **Line** | `L` | Draw a straight line |
+| ✒ | **Pen Path** | `K` | Draw a vector path point by point |
 | **T** | **Text** | `T` | Click to place an editable text layer |
 | ◉ | **Eyedropper** | `I` | Sample a color from the canvas into the primary well |
 
@@ -102,7 +112,7 @@ Two color wells (Primary **P** and Secondary **S**) live next to the toolbar.
 PixelForge supports **three layer types**:
 
 - **Raster** — a pixel canvas, painted with brush/eraser or filled with an image
-- **Vector** — an ordered list of shapes (rectangle, ellipse, line)
+- **Vector** — an ordered list of shapes (rectangle, ellipse, polygon, star, line, pen path)
 - **Text** — an editable string with font, size, weight, italic, color, and alignment
 
 Each layer has **visibility**, **opacity** (0–100%), a **blend mode** (12 options from `source-over` through `difference`), and a **lock**. Layers stack bottom-to-top; higher entries in the Layers panel render on top.
@@ -127,13 +137,22 @@ Each layer has **visibility**, **opacity** (0–100%), a **blend mode** (12 opti
 
 1. **Drag-and-drop** — drag an image file onto the canvas viewport. Drop multiple images at once to create one layer per file.
 2. **Clipboard paste** — press `Ctrl+V` (`Cmd+V` on Mac) with an image in your clipboard (e.g., a screenshot from Snipping Tool or macOS Screenshot). PixelForge adds it as a new layer named "Pasted Image".
-3. **Import menu** — **Menu → Import** opens a file picker.
+3. **File menu** — **File → Import Image** opens a file picker.
 
 All three paths scale the image to fit the document, center it, and add it as a raster layer above the active one. Each import is one undo step.
 
 ### Export
 
-**Menu → Export PNG** flattens all visible layers and downloads `export.png`. Layer opacity and blend modes are respected.
+**Export** (top bar, or **File → Export**) opens the export dialog. It flattens all visible layers, respecting layer opacity and blend modes. Options:
+
+- **Format:** PNG, JPG or WebP
+- **Scale:** 0.5x, 1x, 2x, 3x, or a custom multiplier from 0.1x to 8x
+- **Quality:** for JPG and WebP
+- **Filename**
+- **Include Background:** turn off for a transparent PNG
+- **Selected Region Only:** export just the active selection (available when a selection exists)
+
+**Export Last** repeats your last export settings in one click.
 
 To export only some layers, hide the others first.
 
@@ -161,9 +180,9 @@ Move a text layer with the Move tool. Text layers save/load through the `.pforge
 
 ---
 
-## Selection (marquee)
+## Selection
 
-The marquee tool cuts, copies, and moves regions of pixels.
+Three tools select pixels on the active raster layer: **Marquee** (`M`, rectangle), **Lasso** (`A`, freehand) and **Magic Wand** (`W`, similar color). The steps below use the marquee; the keyboard operations work for any selection.
 
 1. Pick the Marquee tool (`M`).
 2. Drag a rectangle over part of a raster layer. The marching-ants border confirms selection.
@@ -184,7 +203,7 @@ The marquee tool cuts, copies, and moves regions of pixels.
 Switching to any other tool commits a floating selection automatically — no "accidentally lost my move" moment.
 
 Notes:
-- The marquee operates on the **active raster layer**. Vector and text layers are ignored.
+- Selections operate on the **active raster layer**. Vector and text layers are ignored.
 - The clipboard is internal to PixelForge; it doesn't write to your OS clipboard.
 - Pasting anywhere in PixelForge with an image in your system clipboard still imports that image (drag-drop style).
 - PixelForge does not support multi-select layer operations; rasterize applies to one active layer at a time.
@@ -197,7 +216,7 @@ PixelForge can generate images from a text prompt directly into a new layer. You
 
 ### First-time setup
 
-1. Click **✨ Generate** in the top menu.
+1. Choose **File → Generate Image** (or **Generate** in the ☰ sheet on compact screens).
 2. Click **Settings** (opens the AI Settings modal).
 3. Paste your **Anthropic API key** (used to refine the prompt).
 4. Paste your **Replicate API key** (used to render the image).
@@ -212,7 +231,7 @@ Your keys never enter `.pforge` save files or autosaved drafts. The Anthropic ke
 
 ### Generating
 
-1. Click **✨ Generate**.
+1. Choose **File → Generate Image**.
 2. Type a short prompt. "Foggy mountain at dawn, watercolor" works fine — Claude refines it into a detailed prompt before sending.
 3. Pick an aspect ratio (1:1, 3:2, 2:3, 16:9).
 4. Click **Generate**. Allow 10–60 seconds depending on the model and server load.
@@ -261,12 +280,20 @@ Discarding the recovered draft, or saving/reloading a fresh project, clears the 
 | Key | Tool |
 |---|---|
 | `V` | Move |
-| `M` | Marquee |
+| `H` | Hand |
+| `M` | Marquee Select |
+| `A` | Lasso Select |
+| `W` | Magic Wand |
 | `B` | Brush |
 | `E` | Eraser |
+| `G` | Bucket Fill |
+| `N` | Gradient |
 | `R` | Rectangle |
 | `O` | Ellipse |
+| `P` | Polygon |
+| `S` | Star |
 | `L` | Line |
+| `K` | Pen Path |
 | `T` | Text |
 | `I` | Eyedropper |
 
@@ -277,6 +304,7 @@ Discarding the recovered draft, or saving/reloading a fresh project, clears the 
 | `Ctrl/Cmd + Shift + Z` / `Ctrl/Cmd + Y` | Redo |
 | `Ctrl/Cmd + D` | Duplicate selected shape, or duplicate active layer if no shape is selected |
 | `Ctrl/Cmd + S` | Save |
+| `Ctrl/Cmd + K` | Command palette |
 | `Ctrl/Cmd + C` / `X` / `V` | Copy / cut / paste (marquee selection or clipboard image) |
 | `Delete` / `Backspace` | Delete selected shape or clear marquee |
 | `Esc` | Deselect / commit floating marquee / cancel text edit |
@@ -289,7 +317,8 @@ Discarding the recovered draft, or saving/reloading a fresh project, clears the 
 |---|---|
 | `Space + drag` | Pan viewport |
 | Mouse wheel | Zoom to cursor |
-| (Menu) | Zoom in / out / Fit |
+| `Ctrl/Cmd + =` / `Ctrl/Cmd + -` | Zoom in / out |
+| `Ctrl/Cmd + 0` | Fit document to view |
 
 ### Text edit (when overlay is open)
 | Keys | Action |
@@ -304,7 +333,7 @@ Discarding the recovered draft, or saving/reloading a fresh project, clears the 
 
 - **Hold `Space` while using any tool** to temporarily pan. Your tool comes back on release.
 - **Switch between raster and vector work quickly** — PixelForge highlights the "likely" layer in the Layers panel based on your current tool. Click that highlight or let the app auto-switch.
-- **Use the Starter Actions card** on a blank canvas — it offers "Paint", "Drop shapes", "Import an image", and "Generate with AI" as one-click starts.
+- **Use Suggested Next** on a blank canvas — the Tool tab offers **Start Painting**, **Add Shape** and **Import Image** as one-click starts.
 - **Blend modes** live in the Layers section under each layer's row. `Multiply` darkens, `Screen` lightens, `Overlay` adds contrast — same as Photoshop.
 - **Lock the background layer** before detailed work to avoid accidental edits.
 - **Fit the canvas to view** with the **Fit** button in the top-right menu or pick it from zoom controls.
@@ -344,7 +373,7 @@ Check that the active layer is **visible** (eye icon not crossed out) and has **
 The Brush works only on raster layers. Add one via **+ Raster** in the Layers section, or let PixelForge auto-switch by clicking the highlighted layer.
 
 **"AI Generate says 'Set your API keys'."**
-Open **✨ Generate → Settings** and paste both keys. Keys are stored in this tab's session storage, so a new tab or a restarted browser needs them again.
+Open **File → Generate Image → Settings** and paste both keys. Keys are stored in this tab's session storage, so a new tab or a restarted browser needs them again.
 
 **"AI generation says it could not reach Replicate."**
 Replicate blocks direct browser calls. Set the CORS proxy URL in AI Settings to a proxy you run that forwards to `api.replicate.com`.

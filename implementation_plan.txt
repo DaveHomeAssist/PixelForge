@@ -150,7 +150,7 @@ M-4. Browser + post-deploy CI release gates                    COMPLETED
 
 
 ================================================================================
-BOUNDED DEPENDENCY MAINTENANCE — 2026-10-07                 VALIDATED; CI PENDING
+BOUNDED DEPENDENCY MAINTENANCE — 2026-10-07                 COMPLETED (PR #55)
 ================================================================================
 
 Scope: reconcile Dependabot PRs #50–54 against main 1740a81. All five failed
@@ -175,3 +175,7 @@ Only after delivery, close #50–54 as superseded with the combined PR receipt.
 No source branches will be deleted. No provider-backed or human acceptance is
 implied by fixture tests. The existing ops snapshot is an inventory projection,
 not proof that local dist or dependency directories passed validation.
+
+Status 2026-12-20: PR #55 merged 2026-10-07, closing the CI-pending step
+above. This file is now an archived log; the git history and closed pull
+requests carry later changes.
