@@ -3,30 +3,11 @@
     "id": "pixel-forge",
     "name": "PixelForge"
   },
-  "status": "warn",
-  "freshness": "stale",
-  "updatedAt": "2026-10-07T13:05:03.607Z",
-  "summary": "v1.0.0 · branch codex/dependency-maintenance-20261007 · dirty tree · 1 open issue",
-  "recommendations": [
-    {
-      "priority": "P2",
-      "title": "Refresh project activity",
-      "reason": "Latest commit activity is outside the freshness window.",
-      "command": null
-    },
-    {
-      "priority": "P2",
-      "title": "Resolve working tree drift",
-      "reason": "Uncommitted changes make dashboard status harder to trust.",
-      "command": "git status --short"
-    },
-    {
-      "priority": "P3",
-      "title": "Review branch state",
-      "reason": "Current branch is codex/dependency-maintenance-20261007, not main.",
-      "command": null
-    }
-  ],
+  "status": "ok",
+  "freshness": "fresh",
+  "updatedAt": "2026-12-20T18:54:29.725Z",
+  "summary": "v1.0.0 · branch main · clean tree",
+  "recommendations": [],
   "sections": [
     {
       "title": "Build",
@@ -53,13 +34,13 @@
       "items": [
         {
           "label": "Branch",
-          "value": "codex/dependency-maintenance-20261007",
-          "status": "warn"
+          "value": "main",
+          "status": "ok"
         },
         {
           "label": "Working tree",
-          "value": "dirty",
-          "status": "warn"
+          "value": "clean",
+          "status": "ok"
         }
       ]
     },
@@ -87,13 +68,13 @@
     },
     {
       "label": "Branch",
-      "value": "codex/dependency-maintenance-20261007",
-      "status": "warn"
+      "value": "main",
+      "status": "ok"
     },
     {
       "label": "Working tree",
-      "value": "dirty",
-      "status": "warn"
+      "value": "clean",
+      "status": "ok"
     },
     {
       "label": "Dist built",
@@ -116,19 +97,15 @@
       "status": "ok"
     }
   ],
-  "issues": [
-    {
-      "id": "git-dirty",
-      "severity": "P3",
-      "status": "open",
-      "title": "Working tree has uncommitted changes",
-      "source": ".git"
-    }
-  ],
+  "issues": [],
   "links": [
     {
       "label": "README",
       "path": "README.md"
+    },
+    {
+      "label": "CLAUDE.md",
+      "path": "CLAUDE.md"
     },
     {
       "label": "package.json",
@@ -143,8 +120,8 @@
     "generator": "tools/ops/build-ops-state.mjs",
     "schemaVersion": 2,
     "root": ".",
-    "lastCommitAt": "2026-10-01T01:36:17-04:00",
-    "lastCommitAgeMinutes": 9089,
+    "lastCommitAt": "2026-12-20T18:54:29+00:00",
+    "lastCommitAgeMinutes": 0,
     "staleAfterMinutes": 1440
   }
 }
