@@ -1,0 +1,181 @@
+# PixelForge Queue (`DaveHomeAssist/PixelForge`)
+
+> **How to Claim (Cross-Agent Protocol: Grok Bot, Codex, Claude):**
+> Canonical protocol: `/home/box/Dave/queues/CLAIM-PROTOCOL.md`. If your machine cannot open that path, the steps below are enough.
+> 1. Sync first: `git fetch origin && git pull --rebase origin main`.
+> 2. Pick the highest priority `open` task whose dependencies are `done` (or reclaim a `claimed` task whose `lease_until` is expired by >15m with no branch/PR commits in 30m).
+> 3. Set `status: claimed`, `claimed_by: <agent>:<host-or-bot>`, `claimed_at`, `lease_until` (+2h). Commit `queue: claim Q-XXX (<agent>)` and push to `main`. On conflict, rebase and pick another `open` task. Never force push or overwrite an active claim.
+> 4. Work on a feature branch. Before merging, run `npm run lint`, `npm run test`, `npm run build` and `npm run budget` on Node 22. Prefer a tested fast forward to `main`; if you open a PR to get CI, merge it in the same session once green and leave none open. Then mark `[x]` / `status: done` (or `status: blocked` with the exact blocker) and push `queue: complete Q-XXX (<agent>)`.
+> 5. **Never run autonomously:** spending, destructive deletions, external sends, Notion writes (Dec 20 hold), runner registration, or hardware rig changes. Tasks marked `blocked` on Dave are not claimable.
+
+- **Window:** Tue Dec 22, 2026 to Tue Jan 5, 2027 (2 week scope is an estimate; no capacity figure recorded)
+- **Baseline:** `main` at [`bdbae97`](https://github.com/DaveHomeAssist/PixelForge/commit/bdbae97) (docs reconciled, Dec 20; CI, Pages deploy and health green)
+- **Sources:** open issues [#91](https://github.com/DaveHomeAssist/PixelForge/issues/91) to [#97](https://github.com/DaveHomeAssist/PixelForge/issues/97), [PR 89](https://github.com/DaveHomeAssist/PixelForge/pull/89), [implementation_plan.txt](implementation_plan.txt) (archived log, nothing open), [docs/PHASE_6_5_RELEASE_NOTES.md](docs/PHASE_6_5_RELEASE_NOTES.md), [docs/UI_AUDIT_2026-05-04.md](docs/UI_AUDIT_2026-05-04.md), the Dec 20 audit, and the Notion roadmap, task and bug rows for PixelForge
+- **Order:** take tasks top to bottom; the P label in `notes:` shows importance. Week 1 is Phases A and B, Week 2 is Phases C and D.
+- **Live effect:** any merge to `main` that passes CI redeploys https://davehomeassist.github.io/PixelForge/. Check the live page after each code merge.
+
+---
+
+## Phase A: Make `main` safe to share (Week 1, Dec 22 to 28)
+
+- [ ] **Q-001**: Stop queue only commits from running CI and redeploying Pages (proposed)
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` A push that changes only `QUEUE.md` starts neither CI nor a Pages deploy, a push that changes code still starts both, and [AGENTS.md](AGENTS.md) has a one line pointer to this file.
+  - `notes:` P1. Proposed: no backlog source. Needed because every claim is a push to `main`, and [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every push to `main`, which then triggers [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml). Likely fix: `paths-ignore: ['QUEUE.md']` on the `push` trigger only. Leave the `pull_request` trigger alone.
+
+- [ ] **Q-002**: Deploy the commit CI tested, not the default ref ([#96](https://github.com/DaveHomeAssist/PixelForge/issues/96))
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` For `workflow_run` deploys, the checkout, `PIXELFORGE_BUILD_SHA` and the health job's `PIXELFORGE_EXPECTED_BUILD` all use the tested commit (`github.event.workflow_run.head_sha`), `workflow_dispatch` still falls back to `github.sha`, and one live deploy passes its health check with that stamp.
+  - `notes:` P1. Depends on Q-001 (same workflow files). The audit ranked this P3; it moves up because several agents pushing close together makes the race more likely. Inferred from GitHub's documented behavior, not observed failing.
+
+## Phase B: Layout and first run (Week 1, Dec 22 to 28)
+
+- [ ] **Q-003**: Stop page level scroll on the editor and launcher at 920 px and below ([#91](https://github.com/DaveHomeAssist/PixelForge/issues/91))
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` At 820x700, 820x1180, 390x844 and 844x390 the page itself does not scroll on the editor or launcher routes, every control is still reachable by scrolling inside its own panel, 1440x900 is unchanged, and the visual smoke fails if page level vertical scroll returns.
+  - `notes:` P1. In [src/PixelForge.css](src/PixelForge.css) the one screen lock (`height: 100dvh`) sits inside `@media (min-width: 921px)`, so smaller widths have none. [src/AppPages.css](src/AppPages.css) already locks `.pf-launch` pages at every width, so confirm which launcher routes still scroll first. The smoke script checks horizontal overflow only today.
+
+- [ ] **Q-004**: Confirm onboarding opens the editor at the chosen canvas size
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` On the live site, finishing onboarding with each of the four sizes (2048x2048, 1920x1080, 1080x1920, 1080x1350) opens a document of exactly that size. If any is wrong, it is fixed with a regression test. Result recorded in `notes:`.
+  - `notes:` P1. Source: Notion task marked High, from Jul 3 notes. Probably fixed already: [src/pages/OnboardingPage.jsx](src/pages/OnboardingPage.jsx) now hands the size to the editor through [src/launchIntent.js](src/launchIntent.js), with tests for both halves. Not yet confirmed in a browser.
+
+- [ ] **Q-005**: Add arrow key navigation to the command palette ([#95](https://github.com/DaveHomeAssist/PixelForge/issues/95))
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Up and Down move the active result, Enter runs it from the search box, disabled commands are skipped, the input carries `aria-activedescendant`, and tests cover all of it.
+  - `notes:` P2. File: [src/components/CommandPalette.jsx](src/components/CommandPalette.jsx). Last open keyboard finding from the May 4 UI audit status check.
+
+## Phase C: Editing and file proof (Week 2, Dec 29 to Jan 5)
+
+- [ ] **Q-006**: Keep brush and eraser strokes inside the active selection
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` With a marquee, lasso or wand selection active, painting and erasing change only pixels inside it (including non rectangular masks), painting with no selection is unchanged, one undo restores the whole stroke, the user gets clear feedback when a stroke falls outside, and tests cover each case.
+  - `notes:` P1. Next item on the Notion roadmap (selection bounded editing). Checked Dec 22 by reading the code: the brush and eraser path in [src/hooks/useCanvasInteractions.js](src/hooks/useCanvasInteractions.js) does not read `selectionMask`.
+
+- [ ] **Q-007**: Keep bucket and gradient fills inside the active selection
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Bucket and gradient change only pixels inside the active selection, share the mask helper from Q-006, undo in one step, and have tests. The guide text in both guides says which tools respect a selection.
+  - `notes:` P2. Depends on Q-006. Same roadmap item, split so the first half can ship alone. Adjustments and filters stay out until Q-013 is decided.
+
+- [ ] **Q-008**: Prove the file workflows with fixtures
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Automated tests, using files committed under `scripts/fixtures/` or test fixtures, cover: save a `.pforge` with raster, vector and text layers and open it back with the same content; import a real PNG, JPG and SVG; export PNG, JPG and WebP at 1x and 2x, plus selected region only. Any failure found is fixed or filed here as a new task.
+  - `notes:` P1. Third item on the Notion roadmap (file workflow proof). Partly covered: [src/__tests__/serialization.test.js](src/__tests__/serialization.test.js), [src/__tests__/projectFiles.test.js](src/__tests__/projectFiles.test.js) and [src/__tests__/imageImport.test.js](src/__tests__/imageImport.test.js) test the pieces with mocks, not the full path with real files.
+
+## Phase D: AI settings and guides (Week 2, Dec 29 to Jan 5)
+
+- [ ] **Q-009**: Move the hardcoded Claude model id out of `src/ai/claude.js` ([#94](https://github.com/DaveHomeAssist/PixelForge/issues/94))
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The model id lives in one named constant with an AI Settings field to override it, the default stays what it is today, a rejected model shows a clear error naming the setting, and tests cover the default, the override and the error.
+  - `notes:` P2. File: [src/ai/claude.js](src/ai/claude.js) line 32. Test with the in memory transport only; no real provider calls. Does not depend on PR 89.
+
+- [ ] **Q-010**: Add a test that keeps the in app guide and the user guide in step ([#97](https://github.com/DaveHomeAssist/PixelForge/issues/97))
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` A test fails when any tool in `TOOLS` or any export format is missing from [src/pages/GuidePage.jsx](src/pages/GuidePage.jsx) or [docs/USER_GUIDE.md](docs/USER_GUIDE.md), and it passes on `main`.
+  - `notes:` P2. The issue offers two routes; this takes the test because it is the smaller change and does not rule out generating one guide from the other later. Run after Q-007 so guide edits land once.
+
+- [ ] **Q-011**: Show the real version on the launcher badge
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The launcher badge renders the version from `package.json` instead of the fixed text `v3.2 studio`, with a test.
+  - `notes:` P3. Source: Dec 20 audit item D16. File: [src/pages/LauncherPage.jsx](src/pages/LauncherPage.jsx) line 124. `package.json` says 1.0.0.
+
+## Waiting on Dave (not claimable)
+
+- [ ] **Q-012**: Fix the stale avbydave.com copy ([#92](https://github.com/DaveHomeAssist/PixelForge/issues/92))
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` One public URL is named canonical, and the other either redirects to it or is deployed from `main` with a build stamp check.
+  - `notes:` P0 in the Dec 20 audit. Blocked: needs Dave to pick the canonical URL (GitHub Pages or avbydave.com). The copy at https://avbydave.com/pixelforge/ was serving a build from before Dec 6 when checked Dec 20.
+
+- [ ] **Q-013**: Settle the Tier 2 feature flags ([#93](https://github.com/DaveHomeAssist/PixelForge/issues/93))
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Adjustments, color stack and serialization v2 are either shipped or kept behind a setting, the six flags nothing reads are gone or wired, and [docs/PHASE_6_5_RELEASE_NOTES.md](docs/PHASE_6_5_RELEASE_NOTES.md) matches.
+  - `notes:` P2. Blocked: needs Dave to choose between releasing the three hidden features and keeping them gated.
+
+- [ ] **Q-014**: Review and land the Anthropic SDK major bump ([PR 89](https://github.com/DaveHomeAssist/PixelForge/pull/89), 0.135.0 to 1.22.0)
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [PR 89](https://github.com/DaveHomeAssist/PixelForge/pull/89)
+  - `done_when:` The SDK changelog is checked against [src/ai/claude.js](src/ai/claude.js), then the PR is merged or closed with a reason.
+  - `notes:` P2. Blocked: needs Dave's go ahead on the major version. CI on the PR is green, with fixture tests only.
+
+- [ ] **Q-015**: Prove AI generate end to end with real keys
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` One real run in a browser goes from prompt to an image layer, and the result (or the exact error) is recorded in `notes:` with no keys in it.
+  - `notes:` P2. Blocked: needs Dave's own Anthropic and Replicate keys and a CORS proxy, and it spends provider credit. Best after Q-009 and Q-014.
+
+- [ ] **Q-016**: Clean up merged branches and unused files
+  - `status:` `blocked`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The four merged branches and the stale `redesign/ui-modernization-2026-05-04` branch are deleted or kept on purpose, `assets/pixel-forge-gfx-1.png`, `assets/pixel-forge-gfx-2.png` and `scripts/run-smoke.ps1` are removed or kept on purpose, and the GitHub About text matches the current product line.
+  - `notes:` P3. Source: Dec 20 audit items I18, D13 and A11. Blocked: deletions and repository settings need Dave's go ahead.
+
+---
+
+## Conflicts and open decisions
+
+- **Order conflict:** the Notion roadmap puts selection editing and file proof next, while the Dec 20 audit ranks the page scroll fix above them. This queue follows the audit for Week 1 because it is newer and the scroll bug is visible on the live site, then takes the roadmap items in their own order.
+- **Priority conflict:** [#96](https://github.com/DaveHomeAssist/PixelForge/issues/96) is P3 in the audit and P1 here. The reason is in Q-002.
+- **needs Dave:** canonical URL (Q-012), Tier 2 flags (Q-013), SDK major bump (Q-014), a real AI run (Q-015), cleanup deletions (Q-016).
+- **Left in the backlogs, outside this window:** resizable panels, custom brush bristles, the Photoshop, GIMP and Canva comparison (held until the roadmap gaps close), the rest of the July editor redesign spec, and the inline style cleanup from the May 4 UI audit.
+- Notion writes stay paused (Dec 20 hold).
