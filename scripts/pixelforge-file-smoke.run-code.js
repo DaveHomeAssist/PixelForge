@@ -700,8 +700,13 @@ async (page) => {
       await page.getByRole("button", { name: "Primary color picker", exact: true }).click();
       await picker.waitFor({ state: "visible" });
     };
+    await palette();
+    const clipped = await page.locator(".pf-hex-row .pf-input").evaluateAll(fields => fields.filter(field => field.scrollWidth > field.clientWidth).map(field => field.value));
+    expect(clipped.length === 0, "The whole hex value fits beside each color box", clipped.join(", "), ".pf-hex-row");
     await openPicker();
     await picker.getByLabel("HEX value").fill("#ffffff");
+    const rainbow = await picker.getByRole("slider", { name: "Hue", exact: true }).evaluate(slider => getComputedStyle(slider).backgroundImage);
+    expect(rainbow.includes("rgb(0, 255, 0)"), "The hue slider shows its colors", rainbow, ".pf-color-picker-hue");
     await picker.getByRole("slider", { name: "Hue", exact: true }).fill("240");
     const pad = await picker.locator(".pf-color-picker-sv").boundingBox();
     await page.mouse.move(pad.x + pad.width * 0.5, pad.y + pad.height * 0.5);
