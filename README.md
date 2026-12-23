@@ -25,6 +25,7 @@ PixelForge is a layered image editor in your browser: paint, edit images, add sh
 
 ## Documentation
 
+- Product roadmap: [ROADMAP.md](./ROADMAP.md), with claimable tasks in [QUEUE.md](./QUEUE.md)
 - In-app guide: [#/guide](https://davehomeassist.github.io/PixelForge/#/guide) (source: `src/pages/GuidePage.jsx`)
 - Long-form guide: [docs/USER_GUIDE.md](./docs/USER_GUIDE.md)
 - Feature flag status: [docs/PHASE_6_5_RELEASE_NOTES.md](./docs/PHASE_6_5_RELEASE_NOTES.md)

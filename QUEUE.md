@@ -11,7 +11,8 @@
 - **Window:** Tue Dec 22, 2026 to Tue Jan 5, 2027 (2 week scope is an estimate; no capacity figure recorded)
 - **Baseline:** `main` at [`bdbae97`](https://github.com/DaveHomeAssist/PixelForge/commit/bdbae97) (docs reconciled, Dec 20; CI, Pages deploy and health green)
 - **Sources:** open issues [#91](https://github.com/DaveHomeAssist/PixelForge/issues/91) to [#97](https://github.com/DaveHomeAssist/PixelForge/issues/97), [PR 89](https://github.com/DaveHomeAssist/PixelForge/pull/89), [implementation_plan.txt](implementation_plan.txt) (archived log, nothing open), [docs/PHASE_6_5_RELEASE_NOTES.md](docs/PHASE_6_5_RELEASE_NOTES.md), [docs/UI_AUDIT_2026-05-04.md](docs/UI_AUDIT_2026-05-04.md), the Dec 20 audit, and the Notion roadmap, task and bug rows for PixelForge
-- **Order:** take tasks top to bottom; the P label in `notes:` shows importance. Week 1 is Phases A and B, Week 2 is Phases C and D.
+- **Roadmap:** [ROADMAP.md](ROADMAP.md) sets the phase order and what finishes each phase. This file owns task status.
+- **Order:** take tasks top to bottom; the P label in `notes:` shows importance. Week 1 is Phases A, A2 and B, Week 2 is Phases C and D. IDs are not in order: Q-017 to Q-021 were added on Dec 23.
 - **Live effect:** any merge to `main` that passes CI redeploys https://davehomeassist.github.io/PixelForge/. Check the live page after each code merge.
 
 ---
@@ -35,6 +36,46 @@
   - `branch_or_pr:` `none`
   - `done_when:` For `workflow_run` deploys, the checkout, `PIXELFORGE_BUILD_SHA` and the health job's `PIXELFORGE_EXPECTED_BUILD` all use the tested commit (`github.event.workflow_run.head_sha`), `workflow_dispatch` still falls back to `github.sha`, and one live deploy passes its health check with that stamp.
   - `notes:` P1. Depends on Q-001 (same workflow files). The audit ranked this P3; it moves up because several agents pushing close together makes the race more likely. Inferred from GitHub's documented behavior, not observed failing.
+
+## Phase A2: Trust the basics (Week 1, added Dec 23)
+
+Found on Dec 23 while writing [ROADMAP.md](ROADMAP.md). They belong to its Release 1.1.
+
+- [ ] **Q-017**: Make exports match the canvas
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` The canvas and the PNG, JPG and WebP exports draw layers through one shared function, a test exports every layer effect and blend mode and compares it with the canvas result, 1x, 2x and selected region exports still work, and Merge Down and Rasterize are checked for the same gap.
+  - `notes:` P1. `handleExport` in [src/hooks/useDocumentController.js](src/hooks/useDocumentController.js) has its own drawing loop that skips `effect`, which [src/render.js](src/render.js) draws, so shadow, glow and blur vanish from exports. Shadow and blur sizes must follow the export scale. Found by reading the code. Do Q-020 with it or before it, so the export does not start copying the stand in mask.
+
+- [ ] **Q-018**: Make pop up messages and the draft recovery box readable
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Success, info and error messages and the draft recovery box pass 4.5 to 1 text contrast in the light and dark settings, and a test or the visual smoke fails if that returns.
+  - `notes:` P1. Seen live on Dec 23: near white text on a near white box. In [src/PixelForge.css](src/PixelForge.css) the older `.pf-toast.success` and `.pf-toast.error` backgrounds outrank the later dark `.pf-toast` rule. `.pf-draft-banner` also keeps an older light background.
+
+- [ ] **Q-019**: Stop starter tip buttons painting on the canvas
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Pressing any button on the starter panel, full size or compact, leaves the canvas and the undo history untouched, a first press on the canvas itself still paints and dismisses the panel, and tests cover both.
+  - `notes:` P1. Seen live on Dec 23: Hide Starter Tips left a brush dot and one undo step. The panel sits inside the viewport in [src/PixelForge.jsx](src/PixelForge.jsx), and its `onPointerDown` still calls `onDown(e)` for presses on the panel.
+
+- [ ] **Q-020**: Hide the mask and clipping toggles until they are real
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Neither toggle shows in the layer menu or the command palette, files that already have `maskEnabled` or `clipToBelow` still open and keep those fields when saved, the canvas and the export treat them the same way, and tests cover it.
+  - `notes:` P1. The mask is a fixed 5% inset in [src/render.js](src/render.js), seen live on Dec 23. Clipping uses `source-atop` over an opaque backdrop, so it does not clip. Real masks and clipping are Release 1.4 in [ROADMAP.md](ROADMAP.md).
 
 ## Phase B: Layout and first run (Week 1, Dec 22 to 28)
 
@@ -94,6 +135,15 @@
   - `done_when:` Automated tests, using files committed under `scripts/fixtures/` or test fixtures, cover: save a `.pforge` with raster, vector and text layers and open it back with the same content; import a real PNG, JPG and SVG; export PNG, JPG and WebP at 1x and 2x, plus selected region only. Any failure found is fixed or filed here as a new task.
   - `notes:` P1. Third item on the Notion roadmap (file workflow proof). Partly covered: [src/__tests__/serialization.test.js](src/__tests__/serialization.test.js), [src/__tests__/projectFiles.test.js](src/__tests__/projectFiles.test.js) and [src/__tests__/imageImport.test.js](src/__tests__/imageImport.test.js) test the pieces with mocks, not the full path with real files.
 
+- [ ] **Q-021**: Make the Gaussian Blur strength slider work
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Moving the slider changes the preview and the result, 0 leaves the image unchanged, a higher value blurs more, the worker and main thread paths agree, and tests cover all of it.
+  - `notes:` P2. `blurImageData` in [src/imageEffectsCore.js](src/imageEffectsCore.js) takes no amount, so the slider is ignored. It is hidden on the live site today, so finish it before Q-013 releases the adjustments.
+
 ## Phase D: AI settings and guides (Week 2, Dec 29 to Jan 5)
 
 - [ ] **Q-009**: Move the hardcoded Claude model id out of `src/ai/claude.js` ([#94](https://github.com/DaveHomeAssist/PixelForge/issues/94))
@@ -103,7 +153,7 @@
   - `lease_until:` `none`
   - `branch_or_pr:` `none`
   - `done_when:` The model id lives in one named constant with an AI Settings field to override it, the default stays what it is today, a rejected model shows a clear error naming the setting, and tests cover the default, the override and the error.
-  - `notes:` P2. File: [src/ai/claude.js](src/ai/claude.js) line 32. Test with the in memory transport only; no real provider calls. Does not depend on PR 89.
+  - `notes:` P2. File: [src/ai/claude.js](src/ai/claude.js) line 32. Test with the in memory transport only; no real provider calls. Does not depend on PR 100.
 
 - [ ] **Q-010**: Add a test that keeps the in app guide and the user guide in step ([#97](https://github.com/DaveHomeAssist/PixelForge/issues/97))
   - `status:` `open`
@@ -143,14 +193,14 @@
   - `done_when:` Adjustments, color stack and serialization v2 are either shipped or kept behind a setting, the six flags nothing reads are gone or wired, and [docs/PHASE_6_5_RELEASE_NOTES.md](docs/PHASE_6_5_RELEASE_NOTES.md) matches.
   - `notes:` P2. Blocked: needs Dave to choose between releasing the three hidden features and keeping them gated.
 
-- [ ] **Q-014**: Review and land the Anthropic SDK major bump ([PR 89](https://github.com/DaveHomeAssist/PixelForge/pull/89), 0.135.0 to 1.22.0)
+- [ ] **Q-014**: Review and land the Anthropic SDK major bump ([PR 100](https://github.com/DaveHomeAssist/PixelForge/pull/100), 0.135.0 to 1.23.0)
   - `status:` `blocked`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` [PR 89](https://github.com/DaveHomeAssist/PixelForge/pull/89)
+  - `branch_or_pr:` [PR 100](https://github.com/DaveHomeAssist/PixelForge/pull/100)
   - `done_when:` The SDK changelog is checked against [src/ai/claude.js](src/ai/claude.js), then the PR is merged or closed with a reason.
-  - `notes:` P2. Blocked: needs Dave's go ahead on the major version. CI on the PR is green, with fixture tests only.
+  - `notes:` P2. Blocked: needs Dave's go ahead on the major version. PR 100 replaced [PR 89](https://github.com/DaveHomeAssist/PixelForge/pull/89), which closed without merging. Tests use fixtures only.
 
 - [ ] **Q-015**: Prove AI generate end to end with real keys
   - `status:` `blocked`
