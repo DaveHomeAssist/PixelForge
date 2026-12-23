@@ -8,7 +8,8 @@ PixelForge is a layered image editor in your browser: paint, edit images, add sh
 
 - **Raster tools:** Brush (Soft, Pencil, Spray, Marker presets), Eraser, Bucket Fill, Gradient
 - **Selection tools:** Marquee, Lasso, Magic Wand (raster layers), with invert, feather, expand and contract. Paint, fills and adjustments stay inside the selection
-- **Adjustments:** Levels and Curves with live preview, plus quick adjustments and filters in the command palette
+- **Adjustments:** Levels and Curves with live preview, plus 14 more adjustments and filters, from Brightness to Noise, in the Image menu
+- **Color picker:** HEX, RGB, HSL and HSV values, recent colors and named palettes
 - **Vector tools:** Rectangle, Ellipse, Polygon, Star, Line, Pen Path
 - **Universal tools:** Move, Hand, Text, Eyedropper
 - Raster, vector and text layers with visibility, lock, opacity and 12 blend modes

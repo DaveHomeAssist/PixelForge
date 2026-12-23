@@ -37,6 +37,20 @@ describe("both guides keep up with the editor", () => {
     }
   });
 
+  it("names every adjustment and the color picker in both guides", () => {
+    render(<GuidePage navigate={() => {}} />);
+    const inApp = document.getElementById("images").textContent;
+    const written = section("Working with images");
+    for (const name of ["Brightness", "Contrast", "Hue", "Saturation", "Lightness", "Threshold", "Posterize", "Gaussian Blur", "Motion Blur", "Noise", "Invert", "Grayscale", "Sepia", "Sharpen", "Levels", "Curves"]) {
+      expect(inApp, `in app guide, ${name}`).toContain(name);
+      expect(written, `user guide, ${name}`).toContain(name);
+    }
+    for (const name of ["color picker", "HEX", "HSV", "Save color"]) {
+      expect(inApp, `in app guide, ${name}`).toContain(name);
+      expect(userGuide, `user guide, ${name}`).toContain(name);
+    }
+  });
+
   it("names every export format in both guides", () => {
     render(<GuidePage navigate={() => {}} />);
     const images = document.getElementById("images").textContent;

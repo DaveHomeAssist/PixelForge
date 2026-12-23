@@ -146,6 +146,27 @@ describe("EditorMenu", () => {
     expect(editActions.askSize).toHaveBeenCalledWith("expand");
   });
 
+  it("offers every adjustment in the Image menu and on the phone menu", () => {
+    const adjustmentActions = { open: vi.fn(), commit: vi.fn() };
+    renderMenu({ adjustmentActions });
+    const image = () => fireEvent.click(screen.getByRole("button", { name: "Image" }));
+    const dialogs = { Brightness: "brightness", Contrast: "contrast", Hue: "hue", Saturation: "saturation", Lightness: "lightness", Threshold: "threshold", Posterize: "posterize", "Gaussian Blur": "gaussianBlur", "Motion Blur": "motionBlur", Noise: "noise" };
+    for (const name of Object.keys(dialogs)) {
+      image();
+      fireEvent.click(screen.getByRole("menuitem", { name: `${name}…` }));
+    }
+    expect(adjustmentActions.open.mock.calls.flat()).toEqual(Object.values(dialogs));
+    for (const name of ["Invert", "Grayscale", "Sepia", "Sharpen"]) {
+      image();
+      fireEvent.click(screen.getByRole("menuitem", { name }));
+    }
+    expect(adjustmentActions.commit.mock.calls.flat()).toEqual(["invert", "grayscale", "sepia", "sharpen"]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Editor menu" })).getByRole("button", { name: "Brightness" }));
+    expect(adjustmentActions.open).toHaveBeenLastCalledWith("brightness");
+  });
+
   it("offers Levels and Curves without a preview flag", () => {
     const adjustmentActions = { open: vi.fn(), commit: vi.fn() };
     renderMenu({ adjustmentActions });

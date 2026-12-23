@@ -32,7 +32,6 @@ export default function EditorMenu({
   handleOpenExport,
   handleQuickExport,
   handleOpenAIGenerate,
-  prefs,
   imageActions,
   editActions,
   adjustmentActions,
@@ -87,7 +86,6 @@ export default function EditorMenu({
     action?.();
   };
   const toggleMenu = (id) => setOpenMenu(current => current === id ? null : id);
-  const adjustmentsEnabled = !!prefs?.uiPrefs?.tier2Flags?.adjustments;
 
   const adjustmentMenuItem = ([label, mode, kind]) => menuItem(
     label,
@@ -206,12 +204,10 @@ export default function EditorMenu({
               <div className="pf-menu-rule" />
               {menuItem("Levels…", () => adjustmentActions?.open("levels"))}
               {menuItem("Curves…", () => adjustmentActions?.open("curves"))}
-              {adjustmentsEnabled && (
-                <>
-                  <div className="pf-menu-rule" />
-                  {ADJUSTMENT_MENU_ITEMS.map(item => adjustmentMenuItem(item))}
-                </>
-              )}
+              <div className="pf-menu-rule" />
+              <div className="pf-menu-columns" role="none">
+                {ADJUSTMENT_MENU_ITEMS.map(item => adjustmentMenuItem(item))}
+              </div>
             </div>
           )}
         </div>
@@ -271,12 +267,8 @@ export default function EditorMenu({
               <button className="pf-mbtn" onClick={() => runMobileAction(handleQuickExport)}>Export Last</button>
               {imageActions && <button className="pf-mbtn" onClick={() => runMobileAction(imageActions.trim)}>Trim</button>}
               {editActions && <button className="pf-mbtn" onClick={() => runMobileAction(() => editActions.adjust("grayscale"))}>Grayscale</button>}
-              {adjustmentsEnabled && (
-                <>
-                  <button className="pf-mbtn" onClick={() => runMobileAction(() => adjustmentActions?.open("brightness"))}>Brightness</button>
-                  <button className="pf-mbtn" onClick={() => runMobileAction(() => adjustmentActions?.commit("invert"))}>Invert</button>
-                </>
-              )}
+              {adjustmentActions && <button className="pf-mbtn" onClick={() => runMobileAction(() => adjustmentActions.open("brightness"))}>Brightness</button>}
+              {adjustmentActions && <button className="pf-mbtn" onClick={() => runMobileAction(() => adjustmentActions.commit("invert"))}>Invert</button>}
               {workspaceActions && <button className="pf-mbtn" onClick={() => runMobileAction(() => workspaceActions.toggle("showGrid"))}>Grid</button>}
               <button className="pf-mbtn" onClick={() => runMobileAction(openCommandPalette)}>Commands</button>
               <button className="pf-mbtn" onClick={() => runMobileAction(openHistoryPanel)}>History</button>

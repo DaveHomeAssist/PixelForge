@@ -145,52 +145,58 @@ describe("buildProjectPayload + hydrateProject round-trip", () => {
     expect(hydrated.doc.layers.r1.type).toBe("raster");
   });
 
-  it("upcasts a v1 project with empty guides and view prefs when serialization v2 is enabled", async () => {
-    const legacy = {
-      v: 1,
-      w: 100,
-      h: 100,
-      aid: "r1",
-      layers: [
-        { id: "r1", name: "Bg", type: "raster", visible: true, opacity: 1, blend: "source-over", locked: false, ox: 0, oy: 0, data: "data:image/png;base64,AAAA" },
-      ],
-    };
-
-    const hydrated = await hydrateProject(legacy, { serializationV2: true });
-
-    expect(hydrated.version).toBe(2);
-    expect(hydrated.guides).toEqual({ x: [], y: [] });
-    expect(hydrated.viewPrefs).toEqual({});
-    expect(hydrated.doc.guides).toEqual({ x: [], y: [] });
+  const oldFile = (extra) => ({
+    w: 100, h: 80, aid: "r1",
+    layers: [
+      { id: "r1", name: "Bg", type: "raster", visible: true, opacity: 1, blend: "source-over", locked: false, ox: 3, oy: -4, data: "data:image/png;base64,AAAA" },
+      { id: "v1", name: "Shapes", type: "vector", visible: false, opacity: 0.5, blend: "multiply", locked: true, shapes: [{ id: "s1", type: "rect", x: 1, y: 2, w: 3, h: 4, fill: "#112233", stroke: null, strokeWidth: 1 }] },
+    ],
+    ...extra,
   });
 
-  it("keeps v1 project shape unchanged when serialization v2 is disabled", async () => {
-    const legacy = {
-      v: 1,
-      w: 100,
-      h: 100,
-      aid: "r1",
-      layers: [
-        { id: "r1", name: "Bg", type: "raster", visible: true, opacity: 1, blend: "source-over", locked: false, ox: 0, oy: 0, data: "data:image/png;base64,AAAA" },
-      ],
-    };
+  it.each([["no version number", {}], ["version 1", { v: 1 }], ["version 2", { v: 2 }], ["version 3", { v: 3 }]])("opens a file with %s and saves it the same", async (_name, extra) => {
+    const first = await hydrateProject(oldFile(extra));
+    expect(first.doc.order).toEqual(["r1", "v1"]);
+    expect([first.docW, first.docH, first.activeId]).toEqual([100, 80, "r1"]);
+    expect(first.guides).toEqual({ x: [], y: [] });
+    expect(first.viewPrefs).toEqual({});
 
-    const hydrated = await hydrateProject(legacy, { serializationV2: false });
-
-    expect(hydrated.guides).toBeUndefined();
-    expect(hydrated.viewPrefs).toBeUndefined();
-    expect(hydrated.doc.guides).toBeUndefined();
+    const saved = buildProjectPayload(first.doc, 100, 80, "r1", null);
+    expect(saved.v).toBe(3);
+    // Nothing extra goes into a file that never had it.
+    expect(saved).not.toHaveProperty("guides");
+    expect(saved).not.toHaveProperty("viewPrefs");
+    const again = await hydrateProject(JSON.parse(JSON.stringify(saved)));
+    expect(again.doc.layers.r1).toMatchObject({ name: "Bg", ox: 3, oy: -4 });
+    expect(again.doc.layers.v1).toMatchObject({ visible: false, opacity: 0.5, blend: "multiply", locked: true });
+    expect(again.doc.layers.v1.shapes).toEqual(first.doc.layers.v1.shapes);
   });
 
-  it("keeps writer version unchanged and reads the current payload with v2 metadata", async () => {
-    const { doc, activeId } = createDefaultDocument(64, 64);
-    const payload = buildProjectPayload(doc, 64, 64, activeId, null);
+  it("refuses a version it doesn't know", async () => {
+    await expect(hydrateProject(oldFile({ v: 4 }))).rejects.toThrow("Bad format");
+    await expect(hydrateProject(oldFile({ v: "2" }))).rejects.toThrow("Bad format");
+  });
 
-    expect(payload.v).toBe(3);
-    const hydrated = await hydrateProject(payload, { serializationV2: true });
+  it("keeps guides and view settings through a save, a draft and a reopen", async () => {
+    const extras = { guides: { x: [10, 50.5], y: [-20] }, viewPrefs: { showGrid: true, snapToGrid: false } };
+    const opened = await hydrateProject(oldFile({ v: 2, ...extras }));
+    const saved = JSON.parse(JSON.stringify(buildProjectPayload(opened.doc, 100, 80, "r1", null)));
+    expect(saved).toMatchObject(extras);
+    const draft = await buildDraftPayload(opened.doc, 100, 80, "r1", null);
+    expect(draft).toMatchObject(extras);
+    expect(await hydrateProject(saved)).toMatchObject(extras);
+  });
 
-    expect(hydrated.guides).toEqual({ x: [], y: [] });
-    expect(hydrated.viewPrefs).toEqual({});
+  it("drops guides and view settings that are not usable", async () => {
+    const opened = await hydrateProject(oldFile({
+      v: 3,
+      guides: { x: [1, "2", null, 1e12, 7], y: "all", z: [1] },
+      viewPrefs: { showGrid: "yes", showRulers: true, constructor: true, unknown: true },
+    }));
+    expect(opened.guides).toEqual({ x: [1, 7], y: [] });
+    expect(opened.viewPrefs).toEqual({ showRulers: true });
+    const flood = await hydrateProject(oldFile({ v: 3, guides: { x: Array.from({ length: 5000 }, (_, i) => i) } }));
+    expect(flood.guides.x).toHaveLength(200);
   });
 });
 

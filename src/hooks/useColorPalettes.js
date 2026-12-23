@@ -75,14 +75,20 @@ export default function useColorPalettes(prefs) {
   const savePalette = useCallback((name, colors) => {
     const nextColors = (colors || []).map(normalizeColor).filter(Boolean);
     if (!nextColors.length) return null;
-    const palette = {
-      id: makePaletteId(),
-      name: String(name || "Custom Palette").trim() || "Custom Palette",
-      colors: nextColors,
-    };
-    update(prev => ({ ...prev, palettes: [...prev.palettes, palette] }));
-    return palette.id;
-  }, [update]);
+    const label = String(name || "").trim() || "My palette";
+    // A name that is already there gets the color, so a palette can hold several.
+    const existing = state.palettes.find(palette => palette.name === label && !palette.builtin);
+    const id = existing?.id || makePaletteId();
+    update(prev => ({
+      ...prev,
+      palettes: prev.palettes.some(palette => palette.id === id)
+        ? prev.palettes.map(palette => (palette.id === id
+          ? { ...palette, colors: [...new Set([...palette.colors, ...nextColors])].slice(0, 32) }
+          : palette))
+        : [...prev.palettes, { id, name: label, colors: nextColors }],
+    }));
+    return id;
+  }, [state.palettes, update]);
 
   const renamePalette = useCallback((id, name) => {
     update(prev => ({

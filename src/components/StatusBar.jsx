@@ -9,7 +9,6 @@ export default function StatusBar({
   isDirty,
   lastSavedAt,
   clipboardStatus,
-  tier2PreviewActive = false,
   compatibilityMessage = null,
 }) {
   const [isCoarsePointer, setIsCoarsePointer] = useState(false);
@@ -35,7 +34,6 @@ export default function StatusBar({
       {activeLayer && <span>{activeLayer.name} <span style={{ color: "#c8b9a8" }}>|</span> {activeLayer.type.toUpperCase()}</span>}
       <span>{toolMeta.label}</span>
       {compatibilityMessage && <span className="pf-status-warning">{compatibilityMessage}</span>}
-      {tier2PreviewActive && <span className="pf-status-badge">Tier 2 (preview)</span>}
       {clipboardStatus && (
         <span className="pf-status-accent" role="status" aria-live="polite">Clipboard {clipboardStatus}</span>
       )}

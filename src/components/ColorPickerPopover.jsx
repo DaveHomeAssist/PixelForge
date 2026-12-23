@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { X } from "lucide-react";
 import {
   formatHex, hslToRgb, hsvToRgb, parseHex, rgbToHsl, rgbToHsv,
 } from "../colorOps.js";
@@ -20,11 +22,13 @@ function fixedPosition(anchorRect) {
       right: 12,
       bottom: 12,
       width: "auto",
-      maxHeight: "calc(100vh - 24px)",
+      maxHeight: "calc(100dvh - 24px)",
     };
   }
+  const top = Math.max(12, Math.min(window.innerHeight - 420, anchorRect.bottom + 8));
   return {
-    top: Math.max(12, Math.min(window.innerHeight - 420, anchorRect.bottom + 8)),
+    top,
+    maxHeight: `calc(100dvh - ${top + 12}px)`,
     left: Math.max(12, Math.min(window.innerWidth - PANEL_W - 12, anchorRect.left)),
     width: PANEL_W,
   };
@@ -56,37 +60,92 @@ export default function ColorPickerPopover({
   palettesApi,
 }) {
   const [tab, setTab] = useState("HEX");
-  const [paletteName, setPaletteName] = useState("Custom Palette");
+  const [paletteName, setPaletteName] = useState("My palette");
   const rgb = parseHex(value) || { r: 0, g: 0, b: 0 };
   const hex = formatHex(rgb);
   const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
-  const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+  // Gray and black have no hue of their own in a hex value. Keep the one that was
+  // picked, or the hue slider would jump back to red and do nothing.
+  const [own, setOwn] = useState(null);
+  const read = rgbToHsv(rgb.r, rgb.g, rgb.b);
+  const isGray = read.s === 0 || read.v === 0;
+  const hsv = own?.hex === hex ? own.hsv : { ...read, h: isGray && own ? own.hsv.h : read.h };
+  const hslHue = hsl.s === 0 ? hsv.h : hsl.h;
+  // Half typed hex values stay in the field until they are a whole color.
+  const [hexDraft, setHexDraft] = useState(null);
+  const [changed, setChanged] = useState(false);
+  const panelRef = useRef(null);
   const style = useMemo(() => fixedPosition(anchorRect), [anchorRect]);
+
+  const close = useCallback(() => {
+    // A short hex value that was typed but not left yet still counts.
+    const typed = hexDraft === null ? null : parseHex(hexDraft);
+    const last = typed ? formatHex(typed) : hex;
+    if (last !== hex) onChange?.(last);
+    if (changed || last !== hex) palettesApi?.addRecent?.(last);
+    setOwn(null);
+    setHexDraft(null);
+    setChanged(false);
+    onClose?.();
+  }, [changed, hex, hexDraft, onChange, onClose, palettesApi]);
 
   useEffect(() => {
     if (!open) return undefined;
+    // Both listen on the way down, so the picker finishes its edit before the
+    // canvas reacts to the press, and Escape closes only the picker.
     const onKeyDown = (event) => {
-      if (event.key === "Escape") onClose?.();
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        close();
+      } else if ((event.ctrlKey || event.metaKey) && ["z", "y"].includes(event.key.toLowerCase())) {
+        close();
+      }
     };
     const onPointerDown = (event) => {
-      if (!event.target.closest?.("[data-color-picker-popover]")) onClose?.();
+      if (!event.target.closest?.("[data-color-picker-popover]")) close();
     };
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("pointerdown", onPointerDown, true);
     return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("pointerdown", onPointerDown, true);
     };
-  }, [onClose, open]);
+  }, [close, open]);
 
-  const commit = (nextRgb) => {
+  useEffect(() => {
+    if (!open) return undefined;
+    const opener = document.activeElement;
+    const panel = panelRef.current;
+    panel?.focus({ preventScroll: true });
+    return () => {
+      const now = document.activeElement;
+      if (opener?.isConnected && (now === document.body || panel?.contains(now))) opener.focus?.({ preventScroll: true });
+    };
+  }, [open]);
+
+  const commit = (nextRgb, nextHsv = null) => {
+    if (!nextRgb) return;
     const nextHex = formatHex(nextRgb);
-    palettesApi?.addRecent?.(nextHex);
+    const plain = rgbToHsv(nextRgb.r, nextRgb.g, nextRgb.b);
+    setOwn({ hex: nextHex, hsv: nextHsv || { ...plain, h: plain.s === 0 || plain.v === 0 ? hsv.h : plain.h } });
+    setChanged(true);
     onChange?.(nextHex);
   };
 
-  const commitHsv = (nextS, nextV) => {
-    commit(hsvToRgb(hsv.h, clamp(nextS, 0, 1), clamp(nextV, 0, 1)));
+  const commitHsv = (nextS, nextV, nextH = hsv.h) => {
+    const next = { h: nextH, s: clamp(nextS, 0, 1), v: clamp(nextV, 0, 1) };
+    commit(hsvToRgb(next.h, next.s, next.v), next);
+  };
+
+  const commitHex = (text) => {
+    const parsed = parseHex(text);
+    if (parsed) commit(parsed);
+  };
+
+  const pickSaturationValue = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    commitHsv((event.clientX - rect.left) / rect.width, 1 - (event.clientY - rect.top) / rect.height);
   };
 
   const handleSaturationValueKeyDown = (event) => {
@@ -115,26 +174,38 @@ export default function ColorPickerPopover({
       ["Blue", rgb.b, 0, 255, next => commit({ ...rgb, b: clamp(next, 0, 255) })],
     ],
     HSL: [
-      ["HSL hue", Math.round(hsl.h), 0, 359, next => commit(hslToRgb(next, hsl.s, hsl.l))],
-      ["HSL saturation", Math.round(hsl.s * 100), 0, 100, next => commit(hslToRgb(hsl.h, clamp(next, 0, 100) / 100, hsl.l))],
-      ["HSL lightness", Math.round(hsl.l * 100), 0, 100, next => commit(hslToRgb(hsl.h, hsl.s, clamp(next, 0, 100) / 100))],
+      ["HSL hue", Math.round(hslHue), 0, 359, next => (hsl.s === 0 ? commitHsv(hsv.s, hsv.v, clamp(next, 0, 359)) : commit(hslToRgb(next, hsl.s, hsl.l)))],
+      ["HSL saturation", Math.round(hsl.s * 100), 0, 100, next => commit(hslToRgb(hslHue, clamp(next, 0, 100) / 100, hsl.l))],
+      ["HSL lightness", Math.round(hsl.l * 100), 0, 100, next => commit(hslToRgb(hslHue, hsl.s, clamp(next, 0, 100) / 100))],
     ],
     HSV: [
-      ["HSV hue", Math.round(hsv.h), 0, 359, next => commit(hsvToRgb(next, hsv.s, hsv.v))],
-      ["HSV saturation", Math.round(hsv.s * 100), 0, 100, next => commit(hsvToRgb(hsv.h, clamp(next, 0, 100) / 100, hsv.v))],
-      ["HSV value", Math.round(hsv.v * 100), 0, 100, next => commit(hsvToRgb(hsv.h, hsv.s, clamp(next, 0, 100) / 100))],
+      ["HSV hue", Math.round(hsv.h), 0, 359, next => commitHsv(hsv.s, hsv.v, clamp(next, 0, 359))],
+      ["HSV saturation", Math.round(hsv.s * 100), 0, 100, next => commitHsv(clamp(next, 0, 100) / 100, hsv.v)],
+      ["HSV value", Math.round(hsv.v * 100), 0, 100, next => commitHsv(hsv.s, clamp(next, 0, 100) / 100)],
     ],
   };
 
   if (!open) return null;
 
-  return (
+  // The side panel blurs what is behind it, which would trap a fixed box inside
+  // it. The picker hangs off the editor itself, where the theme still reaches it.
+  return createPortal(
     <div
+      ref={panelRef}
+      tabIndex={-1}
       data-color-picker-popover
       className="pf-color-picker-popover"
       role="dialog"
       aria-label="Color picker"
       style={style}
+      onBlur={event => {
+        // Tab past the last control leaves the picker, so it closes.
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close();
+      }}
+      onKeyDown={event => {
+        // Letters, arrows and Delete belong to the picker while it has focus.
+        if (!event.ctrlKey && !event.metaKey) event.stopPropagation();
+      }}
     >
       <div className="pf-color-picker-tabs" role="tablist" aria-label="Color format">
         {TABS.map(name => (
@@ -161,13 +232,16 @@ export default function ColorPickerPopover({
             background: `linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, ${formatHex(hsvToRgb(hsv.h, 1, 1))})`,
           }}
           onKeyDown={handleSaturationValueKeyDown}
-          onClick={event => {
-            const rect = event.currentTarget.getBoundingClientRect();
-            const s = clamp((event.clientX - rect.left) / rect.width, 0, 1);
-            const v = clamp(1 - (event.clientY - rect.top) / rect.height, 0, 1);
-            commit(hsvToRgb(hsv.h, s, v));
+          onPointerDown={event => {
+            event.currentTarget.setPointerCapture?.(event.pointerId);
+            pickSaturationValue(event);
           }}
-        />
+          onPointerMove={event => {
+            if (event.buttons & 1) pickSaturationValue(event);
+          }}
+        >
+          <span className="pf-color-picker-dot" aria-hidden="true" style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, background: hex }} />
+        </div>
         <label className="pf-color-picker-field">
           <span>Hue</span>
           <input
@@ -177,7 +251,7 @@ export default function ColorPickerPopover({
             max={359}
             value={Math.round(hsv.h)}
             aria-label="Hue"
-            onChange={event => commit(hsvToRgb(Number(event.target.value), hsv.s, hsv.v))}
+            onChange={event => commitHsv(hsv.s, hsv.v, Number(event.target.value))}
           />
         </label>
 
@@ -187,13 +261,19 @@ export default function ColorPickerPopover({
               <span>HEX</span>
               <input
                 className="pf-input"
-                value={hex}
+                value={hexDraft ?? hex}
                 spellCheck={false}
                 aria-label="HEX value"
                 onChange={event => {
-                  const parsed = parseHex(event.target.value);
-                  if (parsed) commit(parsed);
+                  const text = event.target.value;
+                  setHexDraft(text);
+                  if (text.trim().replace(/^#/, "").length === 6) commitHex(text);
                 }}
+                onBlur={() => {
+                  if (hexDraft !== null) commitHex(hexDraft);
+                  setHexDraft(null);
+                }}
+                onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }}
               />
             </label>
           ) : (
@@ -221,7 +301,20 @@ export default function ColorPickerPopover({
             )}
             {palettesApi?.palettes?.map(palette => (
               <div className="pf-color-picker-palette" key={palette.id}>
-                <div className="pf-field-help">{palette.name}</div>
+                <div className="pf-color-picker-palette-head">
+                  <span className="pf-field-help">{palette.name}</span>
+                  {!palette.builtin && palettesApi.deletePalette && (
+                    <button
+                      className="pf-chip-btn"
+                      type="button"
+                      aria-label={`Delete palette ${palette.name}`}
+                      title={`Delete palette ${palette.name}`}
+                      onClick={() => palettesApi.deletePalette(palette.id)}
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
                 <div className="pf-recent-row">
                   {palette.colors.map(color => (
                     <button
@@ -249,12 +342,14 @@ export default function ColorPickerPopover({
           <button
             className="pf-chip-btn"
             type="button"
+            title="Add this color to the palette with this name"
             onClick={() => palettesApi?.savePalette?.(paletteName, [hex])}
           >
-            Save Palette
+            Save color
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.querySelector(".pf") || document.body,
   );
 }

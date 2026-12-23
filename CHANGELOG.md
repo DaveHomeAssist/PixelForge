@@ -10,6 +10,25 @@ Two versions were tagged, 1.1.0 and 1.2.0, both in April 2026. Work since then h
 
 Nothing yet.
 
+## [Unversioned] 2026-12-23: Adjustments menu and color picker
+
+PR_LINK
+
+### Added
+- Added Brightness, Contrast, Hue, Saturation, Lightness, Threshold, Posterize, Gaussian Blur, Motion Blur, Noise, Invert, Grayscale, Sepia and Sharpen to the Image menu
+- Added Hue, Lightness, Motion Blur and Noise to the command palette
+- Added a color picker with HEX, RGB, HSL and HSV values, recent colors and named palettes, for the primary and secondary colors, the brush and a shape's fill and stroke
+
+### Changed
+- Opened project files that have no version number
+- Kept guides and view settings that a project file carries when it is saved again; the editor can't draw guides yet
+- Fitted the Image menu on short screens
+- Removed the nine preview flags and the preview badge
+
+### Fixed
+- Kept the primary and secondary colors in their own places on the next visit; they came back swapped
+- Added only the color a drag ends on to the recent colors, not every color it passes
+
 ## [Unversioned] 2026-12-23: Edit Photos in Place (roadmap 1.2)
 
 [PR 106](https://github.com/DaveHomeAssist/PixelForge/pull/106)

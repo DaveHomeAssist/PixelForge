@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import useEditorPrefs from "../hooks/useEditorPrefs.js";
-import { DEFAULT_PREFS, PREFS_KEY, TIER2_FLAG_KEYS } from "../constants.js";
+import { DEFAULT_PREFS, PREFS_KEY } from "../constants.js";
 
 function makeProps(overrides = {}) {
   return {
@@ -110,7 +110,7 @@ describe("useEditorPrefs", () => {
       expect(persisted.toolPrefs.strokeWidth).toBe(5);
       expect(persisted.toolPrefs.fillOn).toBe(false);
       expect(persisted.uiPrefs.mobileTab).toBe("properties");
-      expect(persisted.toolPrefs.recentColors.slice(0, 2)).toEqual(["#eeeeee", "#111111"]);
+      expect(persisted.toolPrefs.recentColors.slice(0, 2)).toEqual(["#111111", "#eeeeee"]);
     });
 
     rerender({
@@ -147,53 +147,44 @@ describe("useEditorPrefs", () => {
     expect(persisted.toolPrefs.brushSize).toBe(DEFAULT_PREFS.toolPrefs.brushSize);
   });
 
-  it("keeps Tier 2 flags off by default in test and CI-like runs", () => {
-    expect(TIER2_FLAG_KEYS.length).toBeGreaterThan(0);
-    expect(Object.keys(DEFAULT_PREFS.uiPrefs.tier2Flags).sort()).toEqual([...TIER2_FLAG_KEYS].sort());
-    expect(Object.values(DEFAULT_PREFS.uiPrefs.tier2Flags).every(value => value === false)).toBe(true);
-  });
-
-  it("merges partial stored Tier 2 flags with the full flag map", async () => {
+  it("drops the old preview flags from stored preferences and keeps the rest", async () => {
     window.localStorage.setItem(PREFS_KEY, JSON.stringify({
-      uiPrefs: {
-        tier2Flags: {
-          adjustments: true,
-        },
-      },
+      toolPrefs: { brushSize: 31 },
+      uiPrefs: { darkMode: true, tier2Flags: { adjustments: false, colorStack: false } },
     }));
 
-    const { result } = renderHook((hookProps) => useEditorPrefs(hookProps), {
-      initialProps: makeProps(),
-    });
+    const { result } = renderHook((hookProps) => useEditorPrefs(hookProps), { initialProps: makeProps() });
 
+    await waitFor(() => expect(result.current.prefs.toolPrefs.brushSize).toBe(31));
+    expect(result.current.prefs.uiPrefs.darkMode).toBe(true);
+    expect(result.current.prefs.uiPrefs.tier2Flags).toBeUndefined();
     await waitFor(() => {
-      expect(result.current.prefs.uiPrefs.tier2Flags.adjustments).toBe(true);
+      expect(JSON.parse(window.localStorage.getItem(PREFS_KEY)).uiPrefs.tier2Flags).toBeUndefined();
     });
-    expect(Object.keys(result.current.prefs.uiPrefs.tier2Flags).sort()).toEqual([...TIER2_FLAG_KEYS].sort());
-    expect(result.current.prefs.uiPrefs.tier2Flags.gradient).toBe(false);
   });
 
-  it("persists Tier 2 flag updates", async () => {
-    const { result } = renderHook((hookProps) => useEditorPrefs(hookProps), {
-      initialProps: makeProps(),
+  it("brings both colors back in their own wells on the next visit", async () => {
+    const first = renderHook((hookProps) => useEditorPrefs(hookProps), {
+      initialProps: makeProps({ color1: "#111111", color2: "#eeeeee" }),
     });
-
-    act(() => {
-      result.current.updatePrefs(prev => ({
-        ...prev,
-        uiPrefs: {
-          ...prev.uiPrefs,
-          tier2Flags: {
-            ...prev.uiPrefs.tier2Flags,
-            gradient: true,
-          },
-        },
-      }));
-    });
-
     await waitFor(() => {
-      const persisted = JSON.parse(window.localStorage.getItem(PREFS_KEY));
-      expect(persisted.uiPrefs.tier2Flags.gradient).toBe(true);
+      expect(JSON.parse(window.localStorage.getItem(PREFS_KEY)).toolPrefs.recentColors.slice(0, 2)).toEqual(["#111111", "#eeeeee"]);
     });
+    first.unmount();
+
+    const props = makeProps();
+    renderHook((hookProps) => useEditorPrefs(hookProps), { initialProps: props });
+    await waitFor(() => expect(props.setColor1).toHaveBeenCalledWith("#111111"));
+    expect(props.setColor2).toHaveBeenCalledWith("#eeeeee");
+  });
+
+  it("remembers the color a drag ends on, not the ones it passes", async () => {
+    const start = makeProps({ color1: "#000000", color2: "#ffffff" });
+    const { rerender, result } = renderHook((hookProps) => useEditorPrefs(hookProps), { initialProps: start });
+    for (const color1 of ["#100000", "#200000", "#300000"]) rerender({ ...start, color1 });
+
+    await waitFor(() => expect(result.current.prefs.toolPrefs.recentColors[0]).toBe("#300000"));
+    expect(result.current.prefs.toolPrefs.recentColors).not.toContain("#100000");
+    expect(result.current.prefs.toolPrefs.recentColors).not.toContain("#200000");
   });
 });

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { HISTORY_LIMIT } from "../constants.js";
-import { captureLayerSnapshot, restoreLayerSnapshot } from "../serialization.js";
+import { captureLayerSnapshot, documentExtras, restoreLayerSnapshot } from "../serialization.js";
 import { commitFloat, selectionRect } from "../marquee.js";
 
 export default function useHistory({
@@ -79,6 +79,7 @@ export default function useHistory({
       docH: meta.docH ?? docH,
       activeId: meta.activeId ?? activeId,
       selectedShape: meta.selectedShape ?? selectedShape,
+      extras: documentExtras(d),
       order: [...d.order],
       layers: d.order.map(id => captureLayerSnapshot(d.layers[id])).filter(Boolean),
     };
@@ -87,7 +88,7 @@ export default function useHistory({
   const applySnapshot = useCallback((snapshot) => {
     if (!snapshot) return;
     if (snapshot.mode === "replace") {
-      const nextDoc = { layers: {}, order: [...snapshot.order] };
+      const nextDoc = { ...snapshot.extras, layers: {}, order: [...snapshot.order] };
       snapshot.layers.forEach(layerState => {
         nextDoc.layers[layerState.id] = restoreLayerSnapshot(layerState, snapshot.docW, snapshot.docH);
       });

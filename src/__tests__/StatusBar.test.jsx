@@ -21,15 +21,11 @@ function renderStatusBar(overrides = {}) {
 describe("StatusBar", () => {
   afterEach(() => cleanup());
 
-  it("shows the Tier 2 preview badge when a preview flag is active", () => {
-    renderStatusBar({ tier2PreviewActive: true });
+  it("shows the canvas size and the active layer", () => {
+    renderStatusBar();
 
-    expect(screen.getByText("Tier 2 (preview)")).toBeTruthy();
-  });
-
-  it("hides the Tier 2 preview badge when no preview flags are active", () => {
-    renderStatusBar({ tier2PreviewActive: false });
-
-    expect(screen.queryByText("Tier 2 (preview)")).toBeNull();
+    expect(screen.getByText(/512 × 512/)).toBeTruthy();
+    expect(screen.getByText(/Layer 1/)).toBeTruthy();
+    expect(screen.queryByText(/preview/i)).toBeNull();
   });
 });

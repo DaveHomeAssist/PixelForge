@@ -115,7 +115,8 @@ export default function GuidePage({ navigate }) {
             <h2><FileImage size={20} /> Working With Images</h2>
             <p>Import images by drag and drop, clipboard paste, or the File menu. Exports flatten visible layers to PNG, JPG, or WebP with scale, quality, background, and selected-region options. The file matches the canvas, layer effects and blend modes included.</p>
             <p><strong>SVG</strong> exports shapes, lines, and pen paths as real vector lines with their colors, ready for Laser Live or any vector app. Painted pixels and text have no line data, so the export dialog lists those layers as left out. Use PNG for them.</p>
-            <p><strong>Levels</strong> and <strong>Curves</strong> in the Image menu preview live, work on all colors or one channel, and undo in one step. The command palette has quick adjustments and Gaussian Blur.</p>
+            <p><strong>Levels</strong> and <strong>Curves</strong> in the Image menu preview live, work on all colors or one channel, and undo in one step. The same menu has Brightness, Contrast, Hue, Saturation, Lightness, Threshold, Posterize, Gaussian Blur, Motion Blur, Noise, Invert, Grayscale, Sepia, and Sharpen.</p>
+            <p><strong>Colors</strong>: click a color box in the Palette, the Brush settings, or beside a shape's Fill or Stroke to open the color picker. Drag in the field, type HEX, RGB, HSL, or HSV values, and press <strong>Save color</strong> to keep it in a named palette.</p>
           </section>
 
           <section id="text" className="pf-guide-card" tabIndex={-1}>

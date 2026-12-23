@@ -210,6 +210,16 @@
   background: rgba(255, 252, 247, 0.98);
   box-shadow: 0 18px 50px rgba(73, 56, 28, 0.16);
 }
+/* Short enough for a small laptop: the adjustments sit side by side, and a menu
+   that still doesn't fit scrolls inside itself. */
+.pf-menu-popover {
+  max-height: calc(100dvh - 72px);
+  overflow-y: auto;
+}
+.pf-menu-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(150px, 1fr));
+}
 .pf-menu-item {
   width: 100%;
   min-height: 34px;
@@ -1671,6 +1681,27 @@
   border: 1px solid var(--pf-line);
 }
 
+.pf-color-picker-sv {
+  position: relative;
+  touch-action: none;
+  cursor: crosshair;
+}
+.pf-color-picker-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+.pf-color-picker-palette-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .pf-color-picker-hue {
   background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
 }
