@@ -125,14 +125,14 @@
 
 ## Waiting on Dave (not claimable)
 
-- [ ] **Q-012**: Fix the stale avbydave.com copy ([#92](https://github.com/DaveHomeAssist/PixelForge/issues/92))
-  - `status:` `blocked`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
+- [x] **Q-012**: Fix the stale avbydave.com copy ([#92](https://github.com/DaveHomeAssist/PixelForge/issues/92))
+  - `status:` `done`
+  - `claimed_by:` `claude`
+  - `claimed_at:` `2026-12-23T02:30:00-05:00`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` [avbydave#19](https://github.com/DaveHomeAssist/avbydave/pull/19)
   - `done_when:` One public URL is named canonical, and the other either redirects to it or is deployed from `main` with a build stamp check.
-  - `notes:` P0 in the Dec 20 audit. Blocked: needs Dave to pick the canonical URL (GitHub Pages or avbydave.com). The copy at https://avbydave.com/pixelforge/ was serving a build from before Dec 6 when checked Dec 20.
+  - `notes:` Dave picked GitHub Pages on Dec 22 (https://davehomeassist.github.io/PixelForge/). Dec 23: avbydave.com/pixelforge/ pages are noindex redirects to the matching GitHub Pages route (avbydave#19, f72dc49); systembydave.com/pixelforge/ already forwards to avbydave.com, so it lands there too. The Notion tool row points at GitHub Pages.
 
 - [ ] **Q-013**: Settle the Tier 2 feature flags ([#93](https://github.com/DaveHomeAssist/PixelForge/issues/93))
   - `status:` `blocked`
@@ -176,6 +176,6 @@
 
 - **Order conflict:** the Notion roadmap puts selection editing and file proof next, while the Dec 20 audit ranks the page scroll fix above them. This queue follows the audit for Week 1 because it is newer and the scroll bug is visible on the live site, then takes the roadmap items in their own order.
 - **Priority conflict:** [#96](https://github.com/DaveHomeAssist/PixelForge/issues/96) is P3 in the audit and P1 here. The reason is in Q-002.
-- **needs Dave:** canonical URL (Q-012), Tier 2 flags (Q-013), SDK major bump (Q-014), a real AI run (Q-015), cleanup deletions (Q-016).
+- **needs Dave:** Tier 2 flags (Q-013), SDK major bump (Q-014), a real AI run (Q-015), cleanup deletions (Q-016).
 - **Left in the backlogs, outside this window:** resizable panels, custom brush bristles, the Photoshop, GIMP and Canva comparison (held until the roadmap gaps close), the rest of the July editor redesign spec, and the inline style cleanup from the May 4 UI audit.
 - Notion writes stay paused (Dec 20 hold).
