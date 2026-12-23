@@ -1403,6 +1403,18 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
+.pf-export-note {
+  display: grid;
+  gap: 6px;
+  max-height: 180px;
+  margin-top: 14px;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--pf-muted);
+}
+.pf-export-note p { margin: 0; overflow-wrap: anywhere; }
+.pf-export-note strong { color: var(--pf-text); font-weight: 600; }
 .pf-error-shell {
   min-height: 100vh;
   display: grid;

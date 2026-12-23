@@ -2,7 +2,7 @@
 
 PixelForge is a layered image editor in your browser: paint, edit images, add shapes and text, and export PNG, JPG or WebP. Nothing to install.
 
-Raster, vector and text layers share one canvas. Save a `.pforge` project file to keep working later, or export a flattened image.
+Raster, vector and text layers share one canvas. Save a `.pforge` project file to keep working later, or export a flattened image or an SVG of your shapes.
 
 The same guide, in short form, lives inside the app at **User Guide** (`#/guide`).
 
@@ -143,18 +143,36 @@ All three paths scale the image to fit the document, center it, and add it as a 
 
 ### Export
 
-**Export** (top bar, or **File → Export**) opens the export dialog. It flattens all visible layers, respecting layer opacity and blend modes. Options:
+**Export** (top bar, or **File → Export**) opens the export dialog. PNG, JPG and WebP flatten all visible layers, respecting layer opacity and blend modes. SVG writes shapes as real lines (see [Export SVG](#export-svg-for-laser-live)). Options:
 
-- **Format:** PNG, JPG or WebP
-- **Scale:** 0.5x, 1x, 2x, 3x, or a custom multiplier from 0.1x to 8x
+- **Format:** PNG, JPG, WebP or SVG
+- **Scale:** (not SVG) 0.5x, 1x, 2x, 3x, or a custom multiplier from 0.1x to 8x
 - **Quality:** for JPG and WebP
 - **Filename**
-- **Include Background:** turn off for a transparent PNG
+- **Include Background:** (not SVG) turn off for a transparent PNG
 - **Selected Region Only:** export just the active selection (available when a selection exists)
 
 **Export Last** repeats your last export settings in one click.
 
 To export only some layers, hide the others first.
+
+#### Export SVG for Laser Live
+
+Pick **SVG (shapes only)** as the format, then import the file in Laser Live. Rectangles, ellipses, polygons, stars, lines and pen paths arrive as real lines in their own colors, with nothing traced. The file also opens in any other vector app.
+
+| In your document | In the SVG |
+| --- | --- |
+| Vector shapes, lines, pen paths | Exported with fill, stroke, width, layer opacity and blend mode |
+| Painted pixels, imported images | Left out: pixels have no line data. Export a PNG instead |
+| Text | Left out: PixelForge can't turn letters into outlines. Type it as a text clip in Laser Live, or export a PNG |
+| Layer effects, masks, clipping | The shapes export without them |
+| Hidden layers | Left out |
+| Shapes outside the canvas or selected region | Left out. Shapes that cross the edge export whole |
+| White background | Never written: a laser would draw it as a box |
+
+The dialog names every visible layer it will leave out before you export, and **Export** stays off when there are no shapes.
+
+A laser draws outlines, not fills. Laser Live uses the stroke color, or the fill color when a shape has no stroke. Dark colors come out dim and black doesn't show, so pick bright strokes. By default Laser Live centers the drawing and scales it to fill the frame, so empty space around it isn't kept.
 
 ---
 

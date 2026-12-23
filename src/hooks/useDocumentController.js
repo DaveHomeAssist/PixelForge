@@ -10,12 +10,22 @@ import {
 } from "../utils.js";
 import { drawShape } from "../shapes.js";
 import { drawText } from "../text.js";
+import { buildSvgExport } from "../svgExport.js";
 import {
   createDefaultDocument, buildProjectPayload, hydrateProject, hydrateDraftPayload,
 } from "../serialization.js";
 import { saveProjectPayload, supportsFileSave } from "../projectFiles.js";
 import { hasAnthropicKey, hasProviderKey } from "../ai/storage.js";
 import { createRasterLayerFromImage } from "../imageImport.js";
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
 
 export default function useDocumentController({
   docRef,
@@ -481,7 +491,25 @@ export default function useDocumentController({
     clearRecoveryDraft();
   }, [clearRecoveryDraft]);
 
+  const getSvgExport = useCallback(
+    (region = null) => buildSvgExport(docRef.current, { docW, docH, region }),
+    [docH, docRef, docW],
+  );
+
   const handleExport = useCallback((options = {}) => {
+    if (options.format === "svg") {
+      const { svg, shapeCount, leftOut } = getSvgExport(options.region);
+      if (!shapeCount) {
+        triggerFeedback("export", "error");
+        flash("No visible shapes to export as SVG. Use PNG for pixels and text.", "error", 3600);
+        return;
+      }
+      downloadBlob(new Blob([svg], { type: "image/svg+xml" }), `${options.filename || "pixelforge-export"}.svg`);
+      triggerFeedback("export", "success");
+      const missing = leftOut.map(layer => layer.name).join(", ");
+      flash(missing ? `Exported SVG. Left out: ${missing}` : "Exported SVG", "success", missing ? 3600 : 2000);
+      return;
+    }
     const scale = Math.max(0.1, Number(options.scale) || 1);
     const region = options.region || { x: 0, y: 0, w: docW, h: docH };
     const exportCanvas = makeCanvas(Math.max(1, Math.round(region.w * scale)), Math.max(1, Math.round(region.h * scale)));
@@ -507,19 +535,13 @@ export default function useDocumentController({
     }
     const format = options.format || "png";
     const mime = format === "jpg" ? "image/jpeg" : format === "webp" ? "image/webp" : "image/png";
-    const anchor = document.createElement("a");
     const finish = (blob) => {
-      if (!blob) return;
-      const url = URL.createObjectURL(blob);
-      anchor.href = url;
-      anchor.download = `${options.filename || "pixelforge-export"}.${format}`;
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      if (blob) downloadBlob(blob, `${options.filename || "pixelforge-export"}.${format}`);
     };
     exportCanvas.toBlob(finish, mime, options.quality ?? 0.92);
     triggerFeedback("export", "success");
     flash(`Exported ${format.toUpperCase()}`, "success");
-  }, [docH, docRef, docW, flash, triggerFeedback]);
+  }, [docH, docRef, docW, flash, getSvgExport, triggerFeedback]);
 
   const canUseFileSave = supportsFileSave();
   const saveButtonLabel = canUseFileSave ? "Save" : "Download";
@@ -543,6 +565,7 @@ export default function useDocumentController({
     recoverDraftProject,
     discardRecoveredDraft,
     handleExport,
+    getSvgExport,
     canUseFileSave,
     saveButtonLabel,
     saveButtonTitle,

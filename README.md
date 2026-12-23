@@ -15,6 +15,7 @@ PixelForge is a layered image editor in your browser: paint, edit images, add sh
 - Undo/redo (80-entry history) and a command palette (`Cmd/Ctrl+K`)
 - Import by drag and drop, clipboard paste or **File → Import Image**
 - Export PNG, JPG or WebP with scale, quality, background and selected-region options
+- Export shapes, lines and pen paths as SVG, with real lines and colors for Laser Live and other vector apps
 - Project save/load as `.pforge` via the File System Access API (browser download fallback)
 - IndexedDB autosave with draft recovery
 - Keyboard shortcuts for every tool

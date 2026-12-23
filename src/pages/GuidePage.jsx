@@ -114,6 +114,7 @@ export default function GuidePage({ navigate }) {
           <section id="images" className="pf-guide-card" tabIndex={-1}>
             <h2><FileImage size={20} /> Working With Images</h2>
             <p>Import images by drag and drop, clipboard paste, or the File menu. Exports flatten visible layers to PNG, JPG, or WebP with scale, quality, background, and selected-region options.</p>
+            <p><strong>SVG</strong> exports shapes, lines, and pen paths as real vector lines with their colors, ready for Laser Live or any vector app. Painted pixels and text have no line data, so the export dialog lists those layers as left out. Use PNG for them.</p>
           </section>
 
           <section id="text" className="pf-guide-card" tabIndex={-1}>

@@ -432,6 +432,7 @@ export default function PixelForge() {
     recoverDraftProject,
     discardRecoveredDraft,
     handleExport,
+    getSvgExport,
     canUseFileSave,
     saveButtonLabel,
     saveButtonTitle,
@@ -1227,20 +1228,27 @@ export default function PixelForge() {
     flash("Reference layer created", "success", 1200);
   }, [addLayer, flash]);
 
-  const exportWithOptions = useCallback((options) => {
+  const getExportRegion = useCallback((selectedOnly) => {
     const selectionLayer = selectionMask ? doc.current.layers[selectionMask.layerId] : null;
-    const region = options.selectedOnly && selectionMask && selectionLayer
-      ? {
-          x: selectionMask.rect.x + (selectionLayer.ox || 0),
-          y: selectionMask.rect.y + (selectionLayer.oy || 0),
-          w: selectionMask.rect.w,
-          h: selectionMask.rect.h,
-        }
-      : null;
-    handleExport({ ...options, region });
+    if (!selectedOnly || !selectionLayer) return null;
+    return {
+      x: selectionMask.rect.x + (selectionLayer.ox || 0),
+      y: selectionMask.rect.y + (selectionLayer.oy || 0),
+      w: selectionMask.rect.w,
+      h: selectionMask.rect.h,
+    };
+  }, [selectionMask]);
+
+  const exportWithOptions = useCallback((options) => {
+    handleExport({ ...options, region: getExportRegion(options.selectedOnly) });
     updatePrefs(prev => mergePrefs(prev, { docPrefs: { lastExport: options } }));
     setExportOpen(false);
-  }, [handleExport, selectionMask, updatePrefs]);
+  }, [getExportRegion, handleExport, updatePrefs]);
+
+  const describeSvgExport = useCallback(
+    (selectedOnly) => getSvgExport(getExportRegion(selectedOnly)),
+    [getExportRegion, getSvgExport],
+  );
 
   const quickExport = useCallback(() => {
     exportWithOptions(prefs.docPrefs.lastExport || { format: "png", scale: 1, includeBackground: true, filename: "pixelforge-export" });
@@ -1961,6 +1969,7 @@ export default function PixelForge() {
         selectionAvailable={!!selectionMask}
         onClose={() => setExportOpen(false)}
         onExport={exportWithOptions}
+        describeSvg={describeSvgExport}
       />
 
       <CommandPalette

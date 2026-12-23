@@ -368,4 +368,36 @@ describe("useDocumentController", () => {
     layer.canvas.getContext("2d").putImageData(history[0].after, 0, 0);
     expect(readCanvasPixels(layer.canvas)).toEqual(Array.from(nextImageData.data));
   });
+
+  it("downloads visible shapes as SVG and says which layers were left out", async () => {
+    vi.useFakeTimers();
+    const createObjectURL = vi.fn(() => "blob:svg");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }));
+    const names = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function record() { names.push(this.download); });
+    const args = makeArgs();
+    args.docRef.current = {
+      order: ["bg", "v"],
+      layers: {
+        bg: { name: "Background", type: "raster", visible: true, opacity: 1 },
+        v: { name: "Lines", type: "vector", visible: true, opacity: 1, blend: "source-over", ox: 0, oy: 0, shapes: [{ type: "line", x1: 0, y1: 0, x2: 9, y2: 9, stroke: "#00ff00" }] },
+      },
+    };
+    const { result } = renderHook(() => useDocumentController(args));
+
+    act(() => result.current.handleExport({ format: "svg", filename: "show" }));
+    expect(names).toEqual(["show.svg"]);
+    const blob = createObjectURL.mock.calls[0][0];
+    expect(blob.type).toBe("image/svg+xml");
+    expect(args.feedbackApi.flash).toHaveBeenLastCalledWith("Exported SVG. Left out: Background", "success", 3600);
+
+    args.docRef.current.layers.v.visible = false;
+    act(() => result.current.handleExport({ format: "svg", filename: "show" }));
+    expect(names).toHaveLength(1);
+    expect(args.feedbackApi.flash).toHaveBeenLastCalledWith(expect.stringMatching(/No visible shapes/), "error", 3600);
+    vi.runAllTimers();
+    click.mockRestore();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
 });
