@@ -723,6 +723,7 @@ async (page) => {
     await page.waitForTimeout(500);
     await goto("#/home");
     await page.reload({ waitUntil: "networkidle" });
+    await goto("#/editor");
     await openCopy(detailed);
     await palette();
     expect(await primary() === "#ff8000", "The primary color is still primary on the next visit", await primary());
