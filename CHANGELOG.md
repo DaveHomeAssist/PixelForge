@@ -12,7 +12,7 @@ Nothing yet.
 
 ## [Unversioned] 2026-12-23: Adjustments menu and color picker
 
-PR_LINK
+[PR 107](https://github.com/DaveHomeAssist/PixelForge/pull/107)
 
 ### Added
 - Added Brightness, Contrast, Hue, Saturation, Lightness, Threshold, Posterize, Gaussian Blur, Motion Blur, Noise, Invert, Grayscale, Sepia and Sharpen to the Image menu

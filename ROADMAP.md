@@ -57,7 +57,7 @@ Shipped Dec 23 in [PR 103](https://github.com/DaveHomeAssist/PixelForge/pull/103
 status: 🌐
 goal: Change part of a photo without touching the rest, with the adjustments a photo needs.
 
-Shipped Dec 23 in [PR 106](https://github.com/DaveHomeAssist/PixelForge/pull/106), and the hidden features in PR_LINK.
+Shipped Dec 23 in [PR 106](https://github.com/DaveHomeAssist/PixelForge/pull/106), and the hidden features in [PR 107](https://github.com/DaveHomeAssist/PixelForge/pull/107).
 
 ### Stay inside the selection
 - [🌐] **Brush, eraser, bucket and gradient** change only selected pixels. Q-006, Q-007
