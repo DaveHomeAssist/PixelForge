@@ -89,12 +89,13 @@ describe("starter card", () => {
     expect(undoSteps()).toBeNull();
   });
 
-  it("still paints on the first press on the canvas itself", async () => {
+  it.each([".pf-viewport canvas", ".pf-starter-copy"])("still paints when a stroke starts on %s", async (selector) => {
     mockCompact(false);
     await act(async () => {
       render(<PixelForge />);
     });
-    await press(document.querySelector(".pf-viewport canvas"));
+    await press(document.querySelector(selector));
+    expect(document.querySelector(".pf-starter")).toBeNull();
     expect(undoSteps()).toBe("1/0");
   });
 

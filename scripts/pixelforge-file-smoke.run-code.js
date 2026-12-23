@@ -125,7 +125,7 @@ async (page) => {
     const dialog = page.getByRole("dialog", { name: "Export" });
     await dialog.getByLabel("Format").selectOption(format);
     const listed = ["0.5", "1", "2", "3"].includes(scale);
-    await dialog.getByLabel("Scale", { exact: true }).selectOption(listed ? scale : "custom");
+    await dialog.getByLabel(/^Scale/).selectOption(listed ? scale : "custom");
     if (!listed) await dialog.getByLabel("Custom Scale").fill(scale);
     if (format !== "png") await dialog.getByLabel("Quality").fill("1");
     await dialog.getByLabel("Include Background").setChecked(background);

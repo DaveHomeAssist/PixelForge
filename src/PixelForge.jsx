@@ -1610,7 +1610,7 @@ export default function PixelForge() {
         <div ref={vpRef} className={`pf-viewport ${isDragHover ? "pf-viewport-drag-hover" : ""}`} style={{ cursor: cursorStyle }}
           onPointerDown={e => {
             // The starter card floats over the canvas. Its buttons are not the
-            // canvas, so a press on it must not reach the tools underneath.
+            // canvas, so a press on one must not reach the tools underneath.
             if (isOverlayPress(e)) return;
             if (showStarterOverlay) setStarterDismissed(true);
             onDown(e);

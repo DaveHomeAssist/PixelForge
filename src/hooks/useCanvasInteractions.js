@@ -23,9 +23,10 @@ function hexToRgba(hex) {
   ];
 }
 
-// True for presses on a card that floats over the canvas, like the starter tips.
+// True for presses on a button that floats over the canvas, like the starter tips.
+// The rest of that card is see-through to the tools: a stroke can start on it.
 export function isOverlayPress(event) {
-  return !!event.target?.closest?.(".pf-starter-card");
+  return !!event.target?.closest?.(".pf-starter-card button");
 }
 
 export default function useCanvasInteractions({
