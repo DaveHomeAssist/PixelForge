@@ -20,20 +20,20 @@
 ## Phase A: Make `main` safe to share (Week 1, Dec 22 to 28)
 
 - [ ] **Q-001**: Stop queue only commits from running CI and redeploying Pages (proposed)
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:phase-1`
+  - `claimed_at:` `2026-12-23T04:25:00-05:00`
+  - `lease_until:` `2026-12-23T07:25:00-05:00`
+  - `branch_or_pr:` `claude/trust-the-basics-1223`
   - `done_when:` A push that changes only `QUEUE.md` starts neither CI nor a Pages deploy, a push that changes code still starts both, and [AGENTS.md](AGENTS.md) has a one line pointer to this file.
   - `notes:` P1. Proposed: no backlog source. Needed because every claim is a push to `main`, and [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every push to `main`, which then triggers [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml). Likely fix: `paths-ignore: ['QUEUE.md']` on the `push` trigger only. Leave the `pull_request` trigger alone.
 
 - [ ] **Q-002**: Deploy the commit CI tested, not the default ref ([#96](https://github.com/DaveHomeAssist/PixelForge/issues/96))
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:phase-1`
+  - `claimed_at:` `2026-12-23T04:25:00-05:00`
+  - `lease_until:` `2026-12-23T07:25:00-05:00`
+  - `branch_or_pr:` `claude/trust-the-basics-1223`
   - `done_when:` For `workflow_run` deploys, the checkout, `PIXELFORGE_BUILD_SHA` and the health job's `PIXELFORGE_EXPECTED_BUILD` all use the tested commit (`github.event.workflow_run.head_sha`), `workflow_dispatch` still falls back to `github.sha`, and one live deploy passes its health check with that stamp.
   - `notes:` P1. Depends on Q-001 (same workflow files). The audit ranked this P3; it moves up because several agents pushing close together makes the race more likely. Inferred from GitHub's documented behavior, not observed failing.
 
@@ -42,67 +42,67 @@
 Found on Dec 23 while writing [ROADMAP.md](ROADMAP.md). They belong to its Release 1.1.
 
 - [ ] **Q-017**: Make exports match the canvas
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:phase-1`
+  - `claimed_at:` `2026-12-23T04:25:00-05:00`
+  - `lease_until:` `2026-12-23T07:25:00-05:00`
+  - `branch_or_pr:` `claude/trust-the-basics-1223`
   - `done_when:` The canvas and the PNG, JPG and WebP exports draw layers through one shared function, a test exports every layer effect and blend mode and compares it with the canvas result, 1x, 2x and selected region exports still work, and Merge Down and Rasterize are checked for the same gap.
   - `notes:` P1. `handleExport` in [src/hooks/useDocumentController.js](src/hooks/useDocumentController.js) has its own drawing loop that skips `effect`, which [src/render.js](src/render.js) draws, so shadow, glow and blur vanish from exports. Shadow and blur sizes must follow the export scale. Found by reading the code. Do Q-020 with it or before it, so the export does not start copying the stand in mask.
 
 - [ ] **Q-018**: Make pop up messages and the draft recovery box readable
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:phase-1`
+  - `claimed_at:` `2026-12-23T04:25:00-05:00`
+  - `lease_until:` `2026-12-23T07:25:00-05:00`
+  - `branch_or_pr:` `claude/trust-the-basics-1223`
   - `done_when:` Success, info and error messages and the draft recovery box pass 4.5 to 1 text contrast in the light and dark settings, and a test or the visual smoke fails if that returns.
   - `notes:` P1. Seen live on Dec 23: near white text on a near white box. In [src/PixelForge.css](src/PixelForge.css) the older `.pf-toast.success` and `.pf-toast.error` backgrounds outrank the later dark `.pf-toast` rule. `.pf-draft-banner` also keeps an older light background.
 
 - [ ] **Q-019**: Stop starter tip buttons painting on the canvas
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:phase-1`
+  - `claimed_at:` `2026-12-23T04:25:00-05:00`
+  - `lease_until:` `2026-12-23T07:25:00-05:00`
+  - `branch_or_pr:` `claude/trust-the-basics-1223`
   - `done_when:` Pressing any button on the starter panel, full size or compact, leaves the canvas and the undo history untouched, a first press on the canvas itself still paints and dismisses the panel, and tests cover both.
   - `notes:` P1. Seen live on Dec 23: Hide Starter Tips left a brush dot and one undo step. The panel sits inside the viewport in [src/PixelForge.jsx](src/PixelForge.jsx), and its `onPointerDown` still calls `onDown(e)` for presses on the panel.
 
 - [ ] **Q-020**: Hide the mask and clipping toggles until they are real
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:phase-1`
+  - `claimed_at:` `2026-12-23T04:25:00-05:00`
+  - `lease_until:` `2026-12-23T07:25:00-05:00`
+  - `branch_or_pr:` `claude/trust-the-basics-1223`
   - `done_when:` Neither toggle shows in the layer menu or the command palette, files that already have `maskEnabled` or `clipToBelow` still open and keep those fields when saved, the canvas and the export treat them the same way, and tests cover it.
   - `notes:` P1. The mask is a fixed 5% inset in [src/render.js](src/render.js), seen live on Dec 23. Clipping uses `source-atop` over an opaque backdrop, so it does not clip. Real masks and clipping are Release 1.4 in [ROADMAP.md](ROADMAP.md).
 
 ## Phase B: Layout and first run (Week 1, Dec 22 to 28)
 
 - [ ] **Q-003**: Stop page level scroll on the editor and launcher at 920 px and below ([#91](https://github.com/DaveHomeAssist/PixelForge/issues/91))
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:phase-1`
+  - `claimed_at:` `2026-12-23T04:25:00-05:00`
+  - `lease_until:` `2026-12-23T07:25:00-05:00`
+  - `branch_or_pr:` `claude/trust-the-basics-1223`
   - `done_when:` At 820x700, 820x1180, 390x844 and 844x390 the page itself does not scroll on the editor or launcher routes, every control is still reachable by scrolling inside its own panel, 1440x900 is unchanged, and the visual smoke fails if page level vertical scroll returns.
   - `notes:` P1. In [src/PixelForge.css](src/PixelForge.css) the one screen lock (`height: 100dvh`) sits inside `@media (min-width: 921px)`, so smaller widths have none. [src/AppPages.css](src/AppPages.css) already locks `.pf-launch` pages at every width, so confirm which launcher routes still scroll first. The smoke script checks horizontal overflow only today.
 
 - [ ] **Q-004**: Confirm onboarding opens the editor at the chosen canvas size
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:phase-1`
+  - `claimed_at:` `2026-12-23T04:25:00-05:00`
+  - `lease_until:` `2026-12-23T07:25:00-05:00`
+  - `branch_or_pr:` `claude/trust-the-basics-1223`
   - `done_when:` On the live site, finishing onboarding with each of the four sizes (2048x2048, 1920x1080, 1080x1920, 1080x1350) opens a document of exactly that size. If any is wrong, it is fixed with a regression test. Result recorded in `notes:`.
   - `notes:` P1. Source: Notion task marked High, from Jul 3 notes. Probably fixed already: [src/pages/OnboardingPage.jsx](src/pages/OnboardingPage.jsx) now hands the size to the editor through [src/launchIntent.js](src/launchIntent.js), with tests for both halves. Not yet confirmed in a browser.
 
 - [ ] **Q-005**: Add arrow key navigation to the command palette ([#95](https://github.com/DaveHomeAssist/PixelForge/issues/95))
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:phase-1`
+  - `claimed_at:` `2026-12-23T04:25:00-05:00`
+  - `lease_until:` `2026-12-23T07:25:00-05:00`
+  - `branch_or_pr:` `claude/trust-the-basics-1223`
   - `done_when:` Up and Down move the active result, Enter runs it from the search box, disabled commands are skipped, the input carries `aria-activedescendant`, and tests cover all of it.
   - `notes:` P2. File: [src/components/CommandPalette.jsx](src/components/CommandPalette.jsx). Last open keyboard finding from the May 4 UI audit status check.
 
@@ -127,11 +127,11 @@ Found on Dec 23 while writing [ROADMAP.md](ROADMAP.md). They belong to its Relea
   - `notes:` P2. Depends on Q-006. Same roadmap item, split so the first half can ship alone. Adjustments and filters stay out until Q-013 is decided.
 
 - [ ] **Q-008**: Prove the file workflows with fixtures
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:phase-1`
+  - `claimed_at:` `2026-12-23T04:25:00-05:00`
+  - `lease_until:` `2026-12-23T07:25:00-05:00`
+  - `branch_or_pr:` `claude/trust-the-basics-1223`
   - `done_when:` Automated tests, using files committed under `scripts/fixtures/` or test fixtures, cover: save a `.pforge` with raster, vector and text layers and open it back with the same content; import a real PNG, JPG and SVG; export PNG, JPG and WebP at 1x and 2x, plus selected region only. Any failure found is fixed or filed here as a new task.
   - `notes:` P1. Third item on the Notion roadmap (file workflow proof). Partly covered: [src/__tests__/serialization.test.js](src/__tests__/serialization.test.js), [src/__tests__/projectFiles.test.js](src/__tests__/projectFiles.test.js) and [src/__tests__/imageImport.test.js](src/__tests__/imageImport.test.js) test the pieces with mocks, not the full path with real files.
 
@@ -156,20 +156,20 @@ Found on Dec 23 while writing [ROADMAP.md](ROADMAP.md). They belong to its Relea
   - `notes:` P2. File: [src/ai/claude.js](src/ai/claude.js) line 32. Test with the in memory transport only; no real provider calls. Does not depend on PR 100.
 
 - [ ] **Q-010**: Add a test that keeps the in app guide and the user guide in step ([#97](https://github.com/DaveHomeAssist/PixelForge/issues/97))
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:phase-1`
+  - `claimed_at:` `2026-12-23T04:25:00-05:00`
+  - `lease_until:` `2026-12-23T07:25:00-05:00`
+  - `branch_or_pr:` `claude/trust-the-basics-1223`
   - `done_when:` A test fails when any tool in `TOOLS` or any export format is missing from [src/pages/GuidePage.jsx](src/pages/GuidePage.jsx) or [docs/USER_GUIDE.md](docs/USER_GUIDE.md), and it passes on `main`.
   - `notes:` P2. The issue offers two routes; this takes the test because it is the smaller change and does not rule out generating one guide from the other later. Run after Q-007 so guide edits land once.
 
 - [ ] **Q-011**: Show the real version on the launcher badge
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:phase-1`
+  - `claimed_at:` `2026-12-23T04:25:00-05:00`
+  - `lease_until:` `2026-12-23T07:25:00-05:00`
+  - `branch_or_pr:` `claude/trust-the-basics-1223`
   - `done_when:` The launcher badge renders the version from `package.json` instead of the fixed text `v3.2 studio`, with a test.
   - `notes:` P3. Source: Dec 20 audit item D16. File: [src/pages/LauncherPage.jsx](src/pages/LauncherPage.jsx) line 124. `package.json` says 1.0.0.
 
