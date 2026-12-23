@@ -158,9 +158,12 @@ async (page) => {
 
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await goto("#/editor");
+    // The script before this one leaves unsaved work open. Leave the editor before
+    // reloading, or the browser asks about it and the run stops at that question.
+    await goto("#/home");
+    await page.evaluate(() => window.localStorage.removeItem("PixelForge.autosave.v3"));
     await page.reload({ waitUntil: "networkidle" });
-    await installHelpers();
+    await goto("#/editor");
 
     /* ---- The export is the canvas ---- */
     area = "export parity";
