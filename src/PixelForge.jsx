@@ -20,6 +20,7 @@ import CommandPalette from "./components/CommandPalette.jsx";
 import HistoryPanel from "./components/HistoryPanel.jsx";
 import HistorySection from "./components/HistorySection.jsx";
 import AdjustModal from "./components/AdjustModal.jsx";
+import SelectionSizeModal from "./components/SelectionSizeModal.jsx";
 import useEditorPrefs from "./hooks/useEditorPrefs.js";
 import useAutosaveRecovery from "./hooks/useAutosaveRecovery.js";
 import useHistory from "./hooks/useHistory.js";
@@ -49,9 +50,19 @@ import { cropToRect, trimTransparent, rotateCanvas, flipCanvas } from "./canvasO
 import { hitShape } from "./shapes.js";
 import { applyImageEffect, blurImageData, sharpenImageData } from "./imageEffects.js";
 import { clearSelectionPixels, cloneImageData, imageDataToFile, readSelectionImageData } from "./clipboard.js";
+import {
+  contractSelection, expandSelection, featherSelection, invertSelection, keepInsideSelection, selectionMissesLayer, selectionOnLayer,
+} from "./selection.js";
 
 /* Inlined constants, utilities, shapes, serialization, autosave, and CSS
    have been extracted to their own modules — see imports above. */
+
+const SELECTION_SHAPES = {
+  invert: [invertSelection, "Selection inverted"],
+  feather: [featherSelection, "Selection feathered"],
+  expand: [expandSelection, "Selection expanded"],
+  contract: [contractSelection, "Selection contracted"],
+};
 
 export default function PixelForge() {
   /* ─── State ─── */
@@ -116,6 +127,7 @@ export default function PixelForge() {
   const [commandOpen, setCommandOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [adjustModal, setAdjustModal] = useState(null);
+  const [selectionSize, setSelectionSize] = useState(null);
   const [clipboardStatus, setClipboardStatus] = useState(null);
   const [screenPoint, setScreenPoint] = useState({ x: 0, y: 0 });
 
@@ -1070,6 +1082,7 @@ export default function PixelForge() {
     || commandOpen
     || historyOpen
     || adjustModal
+    || selectionSize
     || contextMenu
   );
   const {
@@ -1152,6 +1165,33 @@ export default function PixelForge() {
   const rotateDocument = useCallback((degrees) => applyCanvasOperation((editorDoc, w, h) => rotateCanvas(editorDoc, w, h, degrees), "Canvas rotated"), [applyCanvasOperation]);
   const flipDocument = useCallback((axis) => applyCanvasOperation((editorDoc, w, h) => flipCanvas(editorDoc, w, h, axis), "Canvas flipped"), [applyCanvasOperation]);
 
+  // Feather, expand, contract and invert. Lifted pixels are dropped first, since
+  // the new shape would no longer match them.
+  const reshapeSelection = useCallback((kind, amount = 0) => {
+    settleFloating();
+    const selection = selectionRef.current;
+    const layer = selection ? doc.current.layers[selection.layerId] : null;
+    if (!layer?.canvas) return;
+    const [reshape, done] = SELECTION_SHAPES[kind];
+    const next = reshape(selection, layer.canvas.width, layer.canvas.height, amount);
+    if (!next && kind !== "invert") {
+      flash(`${amount} pixels would leave nothing selected.`, "error");
+      return;
+    }
+    setSelectionMask(next ? { layerId: layer.id, ...next, floating: null } : null);
+    flash(next ? done : "Everything was selected, so now nothing is.", "success", 1200);
+  }, [flash, setSelectionMask, settleFloating]);
+
+  // The selection that limits an edit of this layer. False when it is somewhere
+  // else on the canvas, and the edit would change nothing.
+  const limitForLayer = useCallback((layer) => {
+    const selection = selectionOnLayer(selectionRef.current, doc.current.layers, layer);
+    if (!selection || !selectionMissesLayer(selection, layer)) return selection;
+    triggerFeedback("image-op", "error", 180);
+    flash("The selection isn't on this layer. Press Esc to deselect.", "error");
+    return false;
+  }, [flash, triggerFeedback]);
+
   const applyActiveRasterImageData = useCallback((label, transform) => {
     const layer = doc.current.layers[activeId];
     if (!layer || layer.type !== "raster") {
@@ -1160,14 +1200,17 @@ export default function PixelForge() {
     }
     if (!canEditLayer(layer, label.toLowerCase())) return;
     const before = capturePatchSnapshot([layer.id]);
+    const selection = limitForLayer(layer);
+    if (selection === false) return;
     const ctx = layer.canvas.getContext("2d");
     const imageData = ctx.getImageData(0, 0, layer.canvas.width, layer.canvas.height);
-    ctx.putImageData(transform(imageData), 0, 0);
+    const next = transform(imageData);
+    ctx.putImageData(selection ? keepInsideSelection(imageData, next, selection) : next, 0, 0);
     layer.contentHint = "edited";
     commitPatchHistory(before, [layer.id], { selectedShape });
     triggerFeedback("image-op", "success", 140);
     flash(label, "success", 1200);
-  }, [activeId, canEditLayer, capturePatchSnapshot, commitPatchHistory, flash, selectedShape, triggerFeedback]);
+  }, [activeId, canEditLayer, capturePatchSnapshot, commitPatchHistory, flash, limitForLayer, selectedShape, triggerFeedback]);
 
   const applyAdjustment = useCallback((effect, amount, label) => {
     applyActiveRasterImageData(label, imageData => applyImageEffect(imageData, effect, amount));
@@ -1175,8 +1218,8 @@ export default function PixelForge() {
 
   const applyFilter = useCallback((filter) => {
     const map = {
-      blur: ["Blur applied", blurImageData],
-      sharpen: ["Sharpen applied", sharpenImageData],
+      blur: ["Blur applied", imageData => blurImageData(imageData)],
+      sharpen: ["Sharpen applied", imageData => sharpenImageData(imageData)],
     };
     const entry = map[filter];
     if (!entry) return;
@@ -1197,24 +1240,28 @@ export default function PixelForge() {
     }
     if (!canEditLayer(layer, "adjust")) return null;
     settleFloating();
+    const selection = limitForLayer(layer);
+    if (selection === false) return null;
     return {
       layerId: layer.id,
+      selection,
       imageData: layer.canvas.getContext("2d").getImageData(0, 0, layer.canvas.width, layer.canvas.height),
     };
-  }, [activeId, canEditLayer, flash, settleFloating, triggerFeedback]);
+  }, [activeId, canEditLayer, flash, limitForLayer, settleFloating, triggerFeedback]);
 
   const openAdjustmentModal = useCallback((kind) => {
     const source = readAdjustmentSource();
     if (!source) return;
-    setAdjustModal({ kind, layerId: source.layerId, sourceImageData: source.imageData });
+    setAdjustModal({ kind, layerId: source.layerId, sourceImageData: source.imageData, selection: source.selection });
   }, [readAdjustmentSource]);
 
   const commitImmediateAdjustment = useCallback((kind) => {
     const source = readAdjustmentSource();
     if (!source) return;
+    const next = applyImageEffect(source.imageData, kind);
     commitAdjustment({
       layerId: source.layerId,
-      nextImageData: applyImageEffect(source.imageData, kind),
+      nextImageData: source.selection ? keepInsideSelection(source.imageData, next, source.selection) : next,
     });
   }, [commitAdjustment, readAdjustmentSource]);
 
@@ -1333,6 +1380,10 @@ export default function PixelForge() {
     ] : []),
     ...(selectionMask ? [
       { label: "Deselect Selection", onClick: deselectRasterSelection },
+      { label: "Invert Selection", onClick: () => reshapeSelection("invert") },
+      { label: "Feather Selection…", onClick: () => setSelectionSize("feather") },
+      { label: "Expand Selection…", onClick: () => setSelectionSize("expand") },
+      { label: "Contract Selection…", onClick: () => setSelectionSize("contract") },
       { separator: true },
     ] : []),
     { label: "Paste", onClick: pasteClipboard },
@@ -1344,7 +1395,7 @@ export default function PixelForge() {
     { separator: true },
     { label: "Crop To Selection", onClick: cropSelection, disabled: !selectionMask },
     { label: "Trim Transparent Edges", onClick: trimCanvas },
-  ], [addLayer, cropSelection, deleteSelectedShape, deselectRasterSelection, duplicateSelectedShape, handleFitView, moveSelectedShapeOrder, pasteClipboard, selectAllActive, selectedShape, selectionMask, setMobilePanelTab, trimCanvas]);
+  ], [addLayer, cropSelection, deleteSelectedShape, deselectRasterSelection, duplicateSelectedShape, handleFitView, moveSelectedShapeOrder, pasteClipboard, reshapeSelection, selectAllActive, selectedShape, selectionMask, setMobilePanelTab, trimCanvas]);
 
   const canMergeLayerDown = useCallback((layerId) => {
     const index = layers.findIndex(layer => layer.id === layerId);
@@ -1485,7 +1536,9 @@ export default function PixelForge() {
     { id: "cmd-sepia", label: "Sepia", group: "Adjustments", run: () => applyAdjustment("sepia", 0, "Sepia applied") },
     { id: "cmd-threshold", label: "Threshold", group: "Adjustments", run: () => applyAdjustment("threshold", 128, "Threshold applied") },
     { id: "cmd-posterize", label: "Posterize", group: "Adjustments", run: () => applyAdjustment("posterize", 4, "Posterize applied") },
-    { id: "cmd-blur", label: "Gaussian Blur", group: "Filters", run: () => applyFilter("blur") },
+    { id: "cmd-levels", label: "Levels…", group: "Adjustments", run: () => openAdjustmentModal("levels") },
+    { id: "cmd-curves", label: "Curves…", group: "Adjustments", run: () => openAdjustmentModal("curves") },
+    { id: "cmd-blur", label: "Gaussian Blur…", group: "Filters", run: () => openAdjustmentModal("gaussianBlur") },
     { id: "cmd-sharpen", label: "Sharpen", group: "Filters", run: () => applyFilter("sharpen") },
     { id: "cmd-grid", label: workspace.showGrid ? "Hide Grid" : "Show Grid", group: "View", run: () => toggleWorkspacePref("showGrid") },
     { id: "cmd-rulers", label: workspace.showRulers ? "Hide Rulers" : "Show Rulers", group: "View", run: () => toggleWorkspacePref("showRulers") },
@@ -1495,11 +1548,15 @@ export default function PixelForge() {
     { id: "cmd-history", label: "Open History Panel", group: "Workspace", run: () => setHistoryOpen(true) },
     { id: "cmd-reference", label: "Add Reference Layer", group: "Workspace", run: makeReferenceLayer },
     { id: "cmd-deselect", label: "Deselect", group: "Edit", run: deselectRasterSelection, disabled: !selectionMask },
+    { id: "cmd-select-invert", label: "Invert Selection", group: "Edit", run: () => reshapeSelection("invert"), disabled: !selectionMask },
+    { id: "cmd-select-feather", label: "Feather Selection…", group: "Edit", run: () => setSelectionSize("feather"), disabled: !selectionMask },
+    { id: "cmd-select-expand", label: "Expand Selection…", group: "Edit", run: () => setSelectionSize("expand"), disabled: !selectionMask },
+    { id: "cmd-select-contract", label: "Contract Selection…", group: "Edit", run: () => setSelectionSize("contract"), disabled: !selectionMask },
     { id: "cmd-rasterize", label: "Rasterize Active Layer", group: "Layer", run: () => rasterizeLayer(activeId), disabled: !activeLayer || activeLayer.type === "raster" },
     { id: "cmd-shadow", label: "Toggle Drop Shadow", group: "Layer Effects", run: () => setLayerEffect(activeId, "shadow"), disabled: !activeId },
     { id: "cmd-glow", label: "Toggle Glow", group: "Layer Effects", run: () => setLayerEffect(activeId, "glow"), disabled: !activeId },
     { id: "cmd-effect-blur", label: "Toggle Layer Blur", group: "Layer Effects", run: () => setLayerEffect(activeId, "blur"), disabled: !activeId },
-  ], [activeId, activeLayer, applyAdjustment, applyFilter, deselectRasterSelection, makeReferenceLayer, rasterizeLayer, selectionMask, setLayerEffect, toggleWorkspacePref, workspace.darkMode, workspace.pixelPreview, workspace.showGrid, workspace.showRulers, workspace.snapToGrid]);
+  ], [activeId, activeLayer, applyAdjustment, applyFilter, deselectRasterSelection, makeReferenceLayer, openAdjustmentModal, rasterizeLayer, reshapeSelection, selectionMask, setLayerEffect, toggleWorkspacePref, workspace.darkMode, workspace.pixelPreview, workspace.showGrid, workspace.showRulers, workspace.snapToGrid]);
 
   const rightPanelTab = normalizePanelTab(mobilePanelTab);
   const rightPanelTabs = [
@@ -1545,6 +1602,8 @@ export default function PixelForge() {
         editActions={{
           canDeselect: !!selectionMask,
           deselect: deselectRasterSelection,
+          reshape: reshapeSelection,
+          askSize: setSelectionSize,
           adjust: (effect) => applyAdjustment(effect, 0, `${effect} applied`),
           filter: applyFilter,
         }}
@@ -2009,8 +2068,15 @@ export default function PixelForge() {
         open={!!adjustModal}
         kind={adjustModal?.kind}
         sourceImageData={adjustModal?.sourceImageData}
+        selection={adjustModal?.selection}
         onCancel={() => setAdjustModal(null)}
         onCommit={commitModalAdjustment}
+      />
+
+      <SelectionSizeModal
+        kind={selectionSize}
+        onCancel={() => setSelectionSize(null)}
+        onApply={(kind, amount) => { setSelectionSize(null); reshapeSelection(kind, amount); }}
       />
 
       <NewDocumentModal

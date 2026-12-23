@@ -61,6 +61,28 @@ describe("imageEffects", () => {
     expect(sharpenImageData(source).height).toBe(2);
   });
 
+  it("blurs by the amount asked for", () => {
+    const edge = image(40, 1, Array.from({ length: 40 }, (_, x) => (x < 20 ? [0, 0, 0, 255] : [255, 255, 255, 255])).flat());
+    // How many pixels lie between dark and light.
+    const softness = (amount) => {
+      const { data } = applyImageEffect(edge, "gaussianBlur", amount);
+      return Array.from({ length: 40 }, (_, x) => data[x * 4]).filter(value => value > 5 && value < 250).length;
+    };
+    expect(applyImageEffect(edge, "gaussianBlur", 0).data).toEqual(edge.data);
+    const widths = [0, 0.5, 1, 2, 3, 5, 8].map(softness);
+    for (let i = 1; i < widths.length; i += 1) expect(widths[i]).toBeGreaterThan(widths[i - 1]);
+  });
+
+  it("blurs flat color and clear edges without shifting their color", () => {
+    const flat = image(9, 9, Array.from({ length: 81 }, () => [40, 90, 160, 255]).flat());
+    for (const amount of [1, 4, 50]) expect(applyImageEffect(flat, "gaussianBlur", amount).data).toEqual(flat.data);
+    const dot = image(5, 1, [0, 0, 0, 0, 0, 0, 0, 0, 200, 40, 40, 255, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const { data } = applyImageEffect(dot, "gaussianBlur", 1);
+    expect(Math.abs(data[4] - 200)).toBeLessThanOrEqual(1);
+    expect(data[7]).toBeGreaterThan(20);
+    expect(data[11]).toBeLessThan(255);
+  });
+
   it("hashes hue, saturation, lightness, motion blur, and seeded noise deterministically", () => {
     const source = fixture4x4();
 

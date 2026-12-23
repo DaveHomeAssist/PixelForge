@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyImageEffect, applyImageEffectAsync, resetImageEffectsWorkerForTests } from "../imageEffects.js";
+import { WORKER_EFFECTS } from "../imageEffectsCore.js";
 import { runImageEffectsWorkerJob } from "../workers/imageEffectsWorker.js";
 
 function image(width, height, pixels) {
@@ -51,6 +52,16 @@ describe("imageEffectsWorker", () => {
     const main = applyImageEffect(source, "hue", 45);
 
     expect(hashImageData(worker.imageData)).toBe(hashImageData(main));
+  });
+
+  it("matches main-thread output for every effect it runs", async () => {
+    const source = fixture4x4();
+    for (const effect of WORKER_EFFECTS) {
+      for (const amount of [0, 1, 6]) {
+        const worker = await runImageEffectsWorkerJob({ id: 2, type: "run", imageData: source, effect, amount });
+        expect(hashImageData(worker.imageData), `${effect} ${amount}`).toBe(hashImageData(applyImageEffect(source, effect, amount)));
+      }
+    }
   });
 
   it("aborts async worker results before commit handlers run", async () => {

@@ -1,3 +1,5 @@
+import { COVERED } from "./selection.js";
+
 export function imageDataToFile(imageData, filename = "PixelForge Selection.png") {
   return new Promise((resolve) => {
     const tmp = document.createElement("canvas");
@@ -35,8 +37,8 @@ export function maskSelectionImageData(imageData, mask) {
   if (!mask) return imageData;
   const next = cloneImageData(imageData);
   for (let i = 0; i < next.data.length / 4; i += 1) {
-    if (mask.data[i]) continue;
-    next.data[i * 4 + 3] = 0;
+    if (mask.data[i] === COVERED) continue;
+    next.data[i * 4 + 3] = (next.data[i * 4 + 3] * mask.data[i]) / COVERED;
   }
   return next;
 }
@@ -52,7 +54,7 @@ export function clearSelectionPixels(layer, selectionMask) {
   const imageData = ctx.getImageData(rect.x, rect.y, rect.w, rect.h);
   for (let i = 0; i < imageData.data.length / 4; i += 1) {
     if (!mask.data[i]) continue;
-    imageData.data[i * 4 + 3] = 0;
+    imageData.data[i * 4 + 3] = (imageData.data[i * 4 + 3] * (COVERED - mask.data[i])) / COVERED;
   }
   ctx.putImageData(imageData, rect.x, rect.y);
 }
@@ -83,7 +85,7 @@ export function makePolygonSelection(points) {
   const data = new Uint8Array(w * h);
   for (let yy = 0; yy < h; yy += 1) {
     for (let xx = 0; xx < w; xx += 1) {
-      if (pointInPolygon(x + xx + 0.5, y + yy + 0.5, points)) data[yy * w + xx] = 1;
+      if (pointInPolygon(x + xx + 0.5, y + yy + 0.5, points)) data[yy * w + xx] = COVERED;
     }
   }
   return { rect: { x, y, w, h }, mask: { w, h, data } };

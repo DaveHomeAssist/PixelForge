@@ -31,6 +31,18 @@ describe("floodFill", () => {
     expect(Array.from(floodFill(img, 0, 0, red, 10).data.slice(4, 8))).toEqual(red);
   });
 
+  it("finishes when the fill color is within the tolerance of what it replaces", () => {
+    const cream = [250, 250, 250, 255];
+    const img = makeImage(3, 1, [white, white, white]);
+    expect(Array.from(floodFill(img, 1, 0, cream, 16).data)).toEqual([...cream, ...cream, ...cream]);
+  });
+
+  it("does not cross pixels it is told to leave", () => {
+    const img = makeImage(5, 1, [white, white, white, white, white]);
+    const out = floodFill(img, 0, 0, red, 0, x => x !== 2);
+    expect([0, 1, 2, 3, 4].map(x => out.data[x * 4 + 1])).toEqual([0, 0, 255, 255, 255]);
+  });
+
   it("does not fill diagonal-only neighbors", () => {
     const img = makeImage(2, 2, [white, black, black, white]);
     const out = floodFill(img, 0, 0, red, 0);

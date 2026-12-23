@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { applyImageEffectAsync } from "../imageEffects.js";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { applyImageEffectAsync, MAX_BLUR } from "../imageEffects.js";
 import useFocusTrap from "../hooks/useFocusTrap.js";
+import { coverageAt, keepInsideSelection } from "../selection.js";
+import { DEFAULT_CURVES, DEFAULT_LEVELS, toneHistograms } from "../tone.js";
+import { CurvesControls, LevelsControls } from "./ToneControls.jsx";
 
 export const ADJUSTMENT_CONFIGS = {
   brightness: { title: "Brightness", min: -255, max: 255, step: 1, defaultAmount: 0 },
@@ -10,9 +13,15 @@ export const ADJUSTMENT_CONFIGS = {
   lightness: { title: "Lightness", min: -100, max: 100, step: 1, defaultAmount: 0 },
   threshold: { title: "Threshold", min: 0, max: 255, step: 1, defaultAmount: 128 },
   posterize: { title: "Posterize", min: 2, max: 16, step: 1, defaultAmount: 4 },
-  gaussianBlur: { title: "Gaussian Blur", min: 0, max: 8, step: 1, defaultAmount: 1 },
+  gaussianBlur: { title: "Gaussian Blur", min: 0, max: MAX_BLUR, step: 0.5, defaultAmount: 2 },
   motionBlur: { title: "Motion Blur", min: 1, max: 64, step: 1, defaultAmount: 8 },
   noise: { title: "Noise", min: 0, max: 100, step: 1, defaultAmount: 16 },
+};
+
+// These have controls of their own in place of one Amount slider.
+export const TONE_CONFIGS = {
+  levels: { title: "Levels", Controls: LevelsControls, defaultAmount: DEFAULT_LEVELS },
+  curves: { title: "Curves", Controls: CurvesControls, defaultAmount: DEFAULT_CURVES },
 };
 
 function requestFrame(callback) {
@@ -29,14 +38,25 @@ export default function AdjustModal({
   kind,
   open,
   sourceImageData,
+  selection = null,
   onCancel,
   onCommit,
 }) {
-  const config = ADJUSTMENT_CONFIGS[kind] || ADJUSTMENT_CONFIGS.brightness;
+  const config = TONE_CONFIGS[kind] || ADJUSTMENT_CONFIGS[kind] || ADJUSTMENT_CONFIGS.brightness;
   const [amountState, setAmountState] = useState({ kind: null, sourceImageData: null, amount: 0 });
   const amount = open && amountState.kind === kind && amountState.sourceImageData === sourceImageData
     ? amountState.amount
     : config.defaultAmount;
+  const { Controls } = config;
+  const histograms = useMemo(() => (open && Controls && sourceImageData
+    ? toneHistograms(sourceImageData, selection ? (x, y) => coverageAt(selection, x, y) > 0 : null)
+    : null), [Controls, open, selection, sourceImageData]);
+  const setAmount = (next) => setAmountState({ kind, sourceImageData, amount: next });
+  // The preview and the result both go through here, so they can't differ.
+  const runEffect = useCallback((nextAmount, signal) => (
+    applyImageEffectAsync(sourceImageData, kind, nextAmount, { signal })
+      .then(next => (selection ? keepInsideSelection(sourceImageData, next, selection) : next))
+  ), [kind, selection, sourceImageData]);
   const canvasRef = useRef(null);
   const previewRef = useRef(null);
   const frameRef = useRef(null);
@@ -59,7 +79,7 @@ export default function AdjustModal({
     frameRef.current = requestFrame(() => {
       frameRef.current = null;
       if (!open || !sourceImageData || controller.signal.aborted) return;
-      applyImageEffectAsync(sourceImageData, kind, nextAmount, { signal: controller.signal })
+      runEffect(nextAmount, controller.signal)
         .then(nextImageData => {
           if (controller.signal.aborted) return;
           previewRef.current = nextImageData;
@@ -73,7 +93,7 @@ export default function AdjustModal({
           if (err?.name !== "AbortError") previewRef.current = null;
         });
     });
-  }, [kind, open, sourceImageData]);
+  }, [open, runEffect, sourceImageData]);
 
   useEffect(() => {
     if (!open || !sourceImageData) return undefined;
@@ -93,7 +113,7 @@ export default function AdjustModal({
     const controller = new AbortController();
     abortRef.current = controller;
     setCommitting(true);
-    applyImageEffectAsync(sourceImageData, kind, amount, { signal: controller.signal })
+    runEffect(amount, controller.signal)
       .then(nextImageData => {
         if (!controller.signal.aborted) {
           setCommitting(false);
@@ -115,19 +135,19 @@ export default function AdjustModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="pf-adjust-title"
-        style={{ maxWidth: 480 }}
+        style={{ maxWidth: Controls ? 760 : 480 }}
         onClick={e => e.stopPropagation()}
       >
         <div className="pf-modal-head">
           <div className="pf-modal-title" id="pf-adjust-title">{config.title}</div>
         </div>
-        <div className="pf-modal-body">
+        <div className={`pf-modal-body ${Controls ? "pf-tone-layout" : ""}`}>
           <canvas
             ref={canvasRef}
             aria-label={`${config.title} preview`}
-            style={{ width: "100%", maxHeight: 240, border: "1px solid var(--pf-line)", imageRendering: "pixelated" }}
+            className="pf-adjust-preview"
           />
-          <label className="pf-prop-row" style={{ marginTop: 14 }}>
+          {Controls ? <Controls key={kind} value={amount} onChange={setAmount} histograms={histograms} /> : <label className="pf-prop-row" style={{ marginTop: 14 }}>
             <span className="pf-prop-label">Amount</span>
             <span className="pf-prop-val">
               <input
@@ -137,12 +157,12 @@ export default function AdjustModal({
                 max={config.max}
                 step={config.step}
                 value={amount}
-                onChange={event => setAmountState({ kind, sourceImageData, amount: Number(event.target.value) })}
+                onChange={event => setAmount(Number(event.target.value))}
                 aria-label="Amount"
               />
             </span>
             <output aria-label="Amount value">{amount}</output>
-          </label>
+          </label>}
         </div>
         <div className="pf-modal-actions">
           <button className="pf-mbtn" type="button" onClick={onCancel}>Cancel</button>

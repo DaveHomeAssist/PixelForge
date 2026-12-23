@@ -433,6 +433,223 @@ async (page) => {
     }, kept);
     await samePicture(keptIndex, recovered, "A draft autosaved in the middle of a move recovers with the moved pixels");
 
+    /* ---- Edits stay inside a selection ---- */
+    area = "inside a selection";
+    // The adjustments menu is behind a preview flag. Turn it on here, so every
+    // adjustment is checked and not only the ones on show.
+    await goto("#/home");
+    await page.evaluate(() => {
+      const key = "PixelForge.prefs.v1";
+      const prefs = JSON.parse(window.localStorage.getItem(key) || "{}");
+      prefs.uiPrefs = { ...prefs.uiPrefs, tier2Flags: { ...prefs.uiPrefs?.tier2Flags, adjustments: true } };
+      window.localStorage.setItem(key, JSON.stringify(prefs));
+    });
+    await page.reload({ waitUntil: "networkidle" });
+    await goto("#/editor");
+    const tool = (name) => page.getByRole("button", { name, exact: true }).click();
+    const drag = async (points) => {
+      await page.mouse.move(origin.x + points[0][0] * ZOOM, origin.y + points[0][1] * ZOOM);
+      await page.mouse.down();
+      for (const [x, y] of points.slice(1)) await page.mouse.move(origin.x + x * ZOOM, origin.y + y * ZOOM, { steps: 4 });
+      await page.mouse.up();
+      await settle();
+    };
+    // Bent on purpose: its bounding box holds plenty of pixels that are not selected.
+    const outline = [[80, 80], [320, 120], [220, 200], [330, 330], [120, 300]];
+    const lasso = async () => {
+      await tool("Lasso Select");
+      await drag([...outline, outline[0]]);
+    };
+    const menu = async (name, item) => {
+      await page.getByRole("button", { name, exact: true }).click();
+      await page.getByRole("menuitem", { name: item, exact: true }).click();
+      await settle();
+    };
+    const undo = async () => {
+      await page.keyboard.press("Control+z");
+      await settle();
+    };
+    // Changed pixels in `b`, split by whether `mask` differs from `a` there.
+    const split = (a, b, mask) => page.evaluate(async (indexes) => {
+      const tools = window.__smoke;
+      const [one, two, three] = await Promise.all(indexes.map(i => tools.decode(tools.files[i])));
+      const count = { inside: 0, outside: 0, selected: 0 };
+      for (let i = 0; i < one.data.length; i += 4) {
+        const differs = (image) => [0, 1, 2, 3].some(c => one.data[i + c] !== image.data[i + c]);
+        const inside = differs(three);
+        if (inside) count.selected += 1;
+        if (differs(two)) count[inside ? "inside" : "outside"] += 1;
+      }
+      return count;
+    }, [a, b, mask]);
+    const shot = () => exportAs({ scale: "1", background: false });
+
+    await openCopy(photo);
+    const whole = await shot();
+    // Cutting the lasso out shows which pixels the app selected.
+    await lasso();
+    await page.keyboard.press("Delete");
+    await settle();
+    const hole = await shot();
+    await undo();
+    const corners = outline.reduce((sum, [x, y], i) => {
+      const [nextX, nextY] = outline[(i + 1) % outline.length];
+      return sum + x * nextY - nextX * y;
+    }, 0);
+    const drawnArea = Math.abs(corners) / 2;
+    const cut = await split(whole, hole, hole);
+    expect(Math.abs(cut.selected - drawnArea) < drawnArea * 0.02, "The lasso selects the shape that was drawn", `${cut.selected} pixels, drew ${drawnArea}`);
+
+    await lasso();
+    const staysInside = async (name, act, least = 50) => {
+      await act();
+      const count = await split(whole, await shot(), hole);
+      expect(count.outside === 0 && count.inside >= least, `Stays inside a lasso: ${name}`, JSON.stringify(count));
+      await undo();
+      const back = await comparePixels(whole, await shot());
+      expect(back.max === 0, `One undo takes back: ${name}`, JSON.stringify(back));
+      return count;
+    };
+    const stroke = [[20, 90], [380, 160], [30, 250], [390, 320]];
+    for (const preset of ["Soft", "Pencil", "Spray", "Marker"]) {
+      await tool("Brush");
+      await page.getByRole("button", { name: `${preset} brush`, exact: true }).click();
+      await staysInside(`${preset} brush`, () => drag(stroke));
+    }
+    await tool("Eraser");
+    await staysInside("Eraser", () => drag(stroke));
+    await tool("Bucket Fill");
+    await page.getByLabel("Bucket tolerance").fill("255");
+    const bucket = await staysInside("Bucket Fill", () => drag([[200, 160]]), 10000);
+    expect(bucket.inside > cut.selected * 0.98, "Bucket Fill reaches the whole lasso", JSON.stringify(bucket));
+    await tool("Gradient");
+    await staysInside("Gradient", () => drag([[20, 20], [380, 380]]), 10000);
+
+    const dialogs = {
+      Brightness: 60, Contrast: 50, Hue: 90, Saturation: -80, Lightness: 30, Threshold: 120, Posterize: 3,
+      "Gaussian Blur": 6, "Motion Blur": 12, Noise: 40,
+    };
+    for (const [name, amount] of Object.entries(dialogs)) {
+      await staysInside(name, async () => {
+        await menu("Image", `${name}…`);
+        await page.getByRole("dialog", { name }).getByRole("slider", { name: "Amount" }).fill(String(amount));
+        await page.getByRole("button", { name: "OK", exact: true }).click();
+        await page.getByRole("dialog", { name }).waitFor({ state: "detached" });
+        await settle();
+      });
+    }
+    for (const name of ["Invert", "Grayscale", "Sepia", "Sharpen"]) await staysInside(name, () => menu("Image", name));
+    for (const name of ["Grayscale", "Sharpen", "Blur"]) await staysInside(`Edit menu ${name}`, () => menu("Edit", name));
+    for (const name of ["Brightness +18", "Contrast +28", "Saturation +24", "Invert", "Grayscale", "Sepia", "Threshold", "Posterize", "Sharpen"]) {
+      await staysInside(`Command palette ${name}`, async () => {
+        await page.keyboard.press("Control+k");
+        await page.getByRole("dialog", { name: /command/i }).getByRole("option", { name: new RegExp(`^${name.replace("+", "\\+")}(?! Selection)`) }).click();
+        await settle();
+      });
+    }
+
+    area = "levels and curves";
+    for (const [name, slider, value] of [["Levels", "Black point", "90"], ["Curves", "Output", "200"]]) {
+      const dialog = page.getByRole("dialog", { name });
+      // A sum over the preview is enough to see it change while the slider moves.
+      const shown = () => dialog.getByLabel(`${name} preview`).evaluate(canvas => {
+        const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+        return data.reduce((sum, part) => sum + part, 0);
+      });
+      await menu("Image", `${name}…`);
+      const first = await shown();
+      await dialog.getByRole("slider", { name: slider }).fill(value);
+      await settle();
+      expect(await shown() !== first, `${name} previews before OK`, "Moving the slider changed nothing in the preview", ".pf-adjust-preview");
+      await page.screenshot({ path: `${screenshotRoot}/${name.toLowerCase()}-dialog.png` });
+      await dialog.getByRole("button", { name: "Cancel" }).click();
+      await settle();
+      const cancelled = await comparePixels(whole, await shot());
+      expect(cancelled.max === 0, `Cancel leaves the picture alone: ${name}`, JSON.stringify(cancelled));
+      await staysInside(name, async () => {
+        await menu("Image", `${name}…`);
+        await dialog.getByRole("slider", { name: slider }).fill(value);
+        await dialog.getByRole("button", { name: "OK", exact: true }).click();
+        await dialog.waitFor({ state: "detached" });
+        await settle();
+      });
+    }
+    // Dragging on the graph adds a point where it starts and moves it.
+    await staysInside("Curves, dragged on the graph", async () => {
+      await menu("Image", "Curves…");
+      const dialog = page.getByRole("dialog", { name: "Curves" });
+      const graph = await dialog.getByRole("group", { name: /^Curve/ }).boundingBox();
+      await page.mouse.move(graph.x + graph.width * 0.5, graph.y + graph.height * 0.3);
+      await page.mouse.down();
+      await page.mouse.move(graph.x + graph.width * 0.4, graph.y + graph.height * 0.2, { steps: 4 });
+      await page.mouse.up();
+      expect(await dialog.getByLabel("Curve point", { exact: true }).locator("option").count() === 3, "A drag on the graph adds one point", "Point count is off", ".pf-tone-curve");
+      const at = [Number(await dialog.getByLabel("Input value").innerText()), Number(await dialog.getByLabel("Output value").innerText())];
+      expect(Math.abs(at[0] - 102) <= 3 && Math.abs(at[1] - 204) <= 3, "The new point follows the pointer", JSON.stringify(at), ".pf-tone-curve");
+      await dialog.getByRole("button", { name: "OK", exact: true }).click();
+      await dialog.waitFor({ state: "detached" });
+      await settle();
+    });
+    for (const [width, height] of [[390, 844], [844, 390]]) {
+      const size = page.viewportSize();
+      await menu("Image", "Curves…");
+      await page.setViewportSize({ width, height });
+      await settle();
+      const fit = await page.evaluate(() => {
+        const box = document.querySelector(".pf-modal").getBoundingClientRect();
+        const root = document.scrollingElement;
+        const inside = box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight;
+        return { inside, page: root.scrollHeight - root.clientHeight, side: document.querySelector(".pf-modal").scrollWidth - document.querySelector(".pf-modal").clientWidth };
+      });
+      expect(fit.inside && fit.page <= 0 && fit.side <= 0, `Curves fits ${width}x${height}`, JSON.stringify(fit), ".pf-modal");
+      await page.screenshot({ path: `${screenshotRoot}/curves-${width}x${height}.png` });
+      await page.keyboard.press("Escape");
+      await page.setViewportSize(size);
+      await settle();
+    }
+
+    area = "shape a selection";
+    const count = async (check) => {
+      await openCopy(photo);
+      await lasso();
+      await check();
+      await menu("Image", "Invert");
+      const result = await split(whole, await shot(), hole);
+      await undo();
+      return result;
+    };
+    const sized = (kind, pixels) => async () => {
+      await menu("Edit", `${kind} Selection…`);
+      await page.getByLabel("Pixels").fill(String(pixels));
+      await page.getByRole("button", { name: "Apply", exact: true }).click();
+      await settle();
+    };
+    const plainCount = await count(async () => {});
+    const inverted = await count(() => menu("Edit", "Invert Selection"));
+    expect(inverted.inside === 0 && inverted.outside > 400 * 400 * 0.95 - cut.selected, "Invert Selection edits exactly the other pixels", JSON.stringify(inverted));
+    const grown = await count(sized("Expand", 6));
+    expect(grown.outside > 3000 && grown.inside === plainCount.inside, "Expand Selection reaches past the lasso on every side", JSON.stringify(grown));
+    const shrunk = await count(sized("Contract", 6));
+    expect(shrunk.outside === 0 && shrunk.inside < plainCount.inside - 3000, "Contract Selection pulls the edge in", JSON.stringify(shrunk));
+    const soft = await count(sized("Feather", 12));
+    expect(soft.outside > 3000 && soft.inside > plainCount.inside * 0.9, "Feather Selection spreads across the edge", JSON.stringify(soft));
+    await page.screenshot({ path: `${screenshotRoot}/feathered-selection.png` });
+
+    area = "outside a selection";
+    await openCopy(photo);
+    await lasso();
+    const steps = () => page.locator("#pf-panel-tab-history .pf-tab-meta").allInnerTexts();
+    const stepsBefore = JSON.stringify(await steps());
+    await tool("Brush");
+    await drag([[10, 390], [60, 390]]);
+    await toast("outside the selection");
+    const missed = await comparePixels(whole, await shot());
+    expect(missed.max === 0 && JSON.stringify(await steps()) === stepsBefore, "A stroke outside the selection says so and changes nothing", JSON.stringify(missed));
+    await page.keyboard.press("Escape");
+    await drag([[10, 390], [60, 390]]);
+    const free = await comparePixels(whole, await shot());
+    expect(free.over > 0, "After Esc the brush paints anywhere again", JSON.stringify(free));
+
     /* ---- Import real images ---- */
     area = "import";
     for (const [name, clear4] of [["quadrants.png", true], ["quadrants.jpg", false], ["quadrants.svg", true]]) {

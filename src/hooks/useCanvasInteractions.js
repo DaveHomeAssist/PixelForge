@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef } from "react";
 import {
-  clamp, cloneShape, dist, ensureShape, extractRegion, rgbHex,
+  clamp, cloneShape, dist, ensureShape, extractRegion, makeCanvas, rgbHex,
 } from "../utils.js";
 import { MAX_ZOOM, MIN_ZOOM } from "../constants.js";
 import {
   applyLineHandle, applyRectResize, getShapeHandles, hitShape,
 } from "../shapes.js";
 import { stampBrush, drawBrushSegment, getEffectiveRadius } from "../brushes.js";
-import { normalizeRect, clipRectToLayer, pointInRect, commitFloat, selectionRect } from "../marquee.js";
+import { normalizeRect, clipRectToLayer, commitFloat, selectionRect } from "../marquee.js";
 import { floodFill } from "../floodFill.js";
 import { findConnectedSelection } from "../imageEffects.js";
 import { clearSelectionPixels, makePolygonSelection, readSelectionImageData } from "../clipboard.js";
+import {
+  coverageAt, cropMask, keepInsideSelection, pointInSelection, selectionMissesLayer, selectionOnLayer, strokeTouchesSelection,
+} from "../selection.js";
 
 function hexToRgba(hex) {
   const raw = hex.replace("#", "");
@@ -27,6 +30,32 @@ function hexToRgba(hex) {
 // The rest of that card is see-through to the tools: a stroke can start on it.
 export function isOverlayPress(event) {
   return !!event.target?.closest?.(".pf-starter-card button");
+}
+
+// Runs one piece of a brush stroke. With a selection, the brush works on a copy
+// of the layer that knows no limits, and only what falls inside the selection is
+// brought over. Limiting the layer itself would fade a soft edge a little more
+// with every piece of the stroke.
+function paintStroke(layer, tracker, from, to, radius, draw) {
+  if (!tracker.limit) {
+    draw(layer.canvas.getContext("2d"));
+    return;
+  }
+  const { selection, sheet } = tracker.limit;
+  const sheetCtx = sheet.getContext("2d");
+  draw(sheetCtx);
+  tracker.limit.touched ||= strokeTouchesSelection(selection, from, to, radius);
+  const margin = radius + 2;
+  const { rect } = selection;
+  const x = Math.max(0, rect.x, Math.floor(Math.min(from.x, to.x) - margin));
+  const y = Math.max(0, rect.y, Math.floor(Math.min(from.y, to.y) - margin));
+  const w = Math.min(sheet.width, rect.x + rect.w, Math.ceil(Math.max(from.x, to.x) + margin)) - x;
+  const h = Math.min(sheet.height, rect.y + rect.h, Math.ceil(Math.max(from.y, to.y) + margin)) - y;
+  if (w <= 0 || h <= 0) return;
+  const before = extractRegion(tracker.historyBefore.layers[0].imageData, { x, y, w, h });
+  layer.canvas.getContext("2d").putImageData(
+    keepInsideSelection(before, sheetCtx.getImageData(x, y, w, h), selection, { x, y }), x, y,
+  );
 }
 
 export default function useCanvasInteractions({
@@ -108,6 +137,18 @@ export default function useCanvasInteractions({
     setScreenPoint(point);
   }, [cvRef, setScreenPoint, tsRef]);
 
+  // The selection that limits edits on this layer. Read it after taking a
+  // snapshot, which drops lifted pixels and can move the selection.
+  const limitFor = useCallback(
+    (layer) => selectionOnLayer(selectionRef ? selectionRef.current : selectionMask, docRef.current.layers, layer),
+    [docRef, selectionMask, selectionRef],
+  );
+
+  const reportOutside = useCallback((toolId, message) => {
+    triggerFeedback(`tool-${toolId}`, "error");
+    flash(`${message} Press Esc to deselect.`, "error");
+  }, [flash, triggerFeedback]);
+
   const commitRasterStroke = useCallback((layerId) => {
     const tracker = tsRef.current;
     if (!tracker.historyBefore?.layers?.[0]?.imageData || !tracker.strokeBounds) {
@@ -187,6 +228,7 @@ export default function useCanvasInteractions({
     tracker.moved = false;
     tracker.strokeBounds = null;
     tracker.pressure = null;
+    tracker.limit = null;
 
     const layer = docRef.current.layers[activeId];
     if (!layer) return;
@@ -202,8 +244,13 @@ export default function useCanvasInteractions({
         tracker.down = false;
         return;
       }
-      const ctx = layer.canvas.getContext("2d");
       tracker.historyBefore = capturePatchSnapshot([layer.id]);
+      const selection = limitFor(layer);
+      if (selection) {
+        const sheet = makeCanvas(layer.canvas.width, layer.canvas.height);
+        sheet.getContext("2d").putImageData(tracker.historyBefore.layers[0].imageData, 0, 0);
+        tracker.limit = { selection, sheet, touched: false, contentHint: layer.contentHint };
+      }
       layer.contentHint = "edited";
       const startX = point.x - layer.ox;
       const startY = point.y - layer.oy;
@@ -215,7 +262,10 @@ export default function useCanvasInteractions({
         maxY: startY + effRadius,
       };
       tracker.pressure = event.pointerType === "pen" ? event.pressure : null;
-      stampBrush(ctx, brushPreset, startX, startY, brushSize, color1, brushOpacity, tool === "eraser", tracker.pressure);
+      const start = { x: startX, y: startY };
+      paintStroke(layer, tracker, start, start, effRadius, ctx => {
+        stampBrush(ctx, brushPreset, startX, startY, brushSize, color1, brushOpacity, tool === "eraser", tracker.pressure);
+      });
       bump();
       return;
     }
@@ -232,9 +282,16 @@ export default function useCanvasInteractions({
       const localY = Math.floor(point.y - layer.oy);
       if (localX < 0 || localY < 0 || localX >= layer.canvas.width || localY >= layer.canvas.height) return;
       const before = capturePatchSnapshot([layer.id]);
+      const selection = limitFor(layer);
+      if (selection && !coverageAt(selection, localX, localY)) {
+        reportOutside("bucket", "Click inside the selection to fill it.");
+        return;
+      }
       const ctx = layer.canvas.getContext("2d");
       const imageData = ctx.getImageData(0, 0, layer.canvas.width, layer.canvas.height);
-      ctx.putImageData(floodFill(imageData, localX, localY, hexToRgba(color1), bucketTolerance), 0, 0);
+      const allows = selection ? (x, y) => coverageAt(selection, x, y) > 0 : undefined;
+      const filled = floodFill(imageData, localX, localY, hexToRgba(color1), bucketTolerance, allows);
+      ctx.putImageData(selection ? keepInsideSelection(imageData, filled, selection) : filled, 0, 0);
       layer.contentHint = "edited";
       commitPatchHistory(before, [layer.id]);
       triggerFeedback("tool-bucket", "success", 140);
@@ -352,7 +409,7 @@ export default function useCanvasInteractions({
       }
       // Click inside an existing mask on the same layer → begin a move
       const localPoint = { x: point.x - layer.ox, y: point.y - layer.oy };
-      if (selectionMask?.layerId === layer.id && pointInRect(localPoint, selectionRect(selectionMask))) {
+      if (selectionMask?.layerId === layer.id && pointInSelection(localPoint, selectionMask)) {
         // Pixels already lifted by an arrow key or a paste keep their offset and
         // their undo point. Taking a new snapshot here would drop them first.
         const { floating } = selectionMask;
@@ -408,11 +465,13 @@ export default function useCanvasInteractions({
     findShapeRecord,
     flash,
     getHandleAtPoint,
+    limitFor,
     onCreateText,
     pan.x,
     pan.y,
     panStateRef,
     panningRef,
+    reportOutside,
     screenToDoc,
     selectionMask,
     setColor1,
@@ -455,10 +514,12 @@ export default function useCanvasInteractions({
         const x1 = point.x - layer.ox;
         const y1 = point.y - layer.oy;
         const pressure = event.pointerType === "pen" ? event.pressure : null;
-        drawBrushSegment(layer.canvas.getContext("2d"), brushPreset, x0, y0, x1, y1, brushSize, color1, brushOpacity, tool === "eraser", tracker.pressure, pressure);
+        const effRadius = getEffectiveRadius(brushPreset, brushSize);
+        paintStroke(layer, tracker, { x: x0, y: y0 }, { x: x1, y: y1 }, effRadius, ctx => {
+          drawBrushSegment(ctx, brushPreset, x0, y0, x1, y1, brushSize, color1, brushOpacity, tool === "eraser", tracker.pressure, pressure);
+        });
         tracker.pressure = pressure;
         if (tracker.strokeBounds) {
-          const effRadius = getEffectiveRadius(brushPreset, brushSize);
           tracker.strokeBounds.minX = Math.min(tracker.strokeBounds.minX, x0 - effRadius, x1 - effRadius);
           tracker.strokeBounds.minY = Math.min(tracker.strokeBounds.minY, y0 - effRadius, y1 - effRadius);
           tracker.strokeBounds.maxX = Math.max(tracker.strokeBounds.maxX, x0 + effRadius, x1 + effRadius);
@@ -596,7 +657,12 @@ export default function useCanvasInteractions({
     const layer = docRef.current.layers[activeId];
 
     if ((tool === "brush" || tool === "eraser") && layer?.type === "raster" && tracker.historyBefore) {
-      commitRasterStroke(layer.id);
+      if (tracker.limit && !tracker.limit.touched) {
+        layer.contentHint = tracker.limit.contentHint;
+        reportOutside(tool, tool === "eraser" ? "Nothing erased: that was outside the selection." : "Nothing painted: that was outside the selection.");
+      } else {
+        commitRasterStroke(layer.id);
+      }
     } else if ((tool === "marquee" || tool === "lasso") && layer?.type === "raster") {
       if (tracker.drag?.mode === "marquee-move" && selectionMask) {
         // Commit the float back to the canvas at the new position
@@ -612,11 +678,12 @@ export default function useCanvasInteractions({
         if (rect.w < 2 || rect.h < 2) {
           setSelectionMask(null);
         } else {
-          setSelectionMask({ layerId: layer.id, rect, mask: selection?.mask || null, floating: null });
+          setSelectionMask({ layerId: layer.id, rect, mask: selection ? cropMask(selection, rect) : null, floating: null });
         }
       }
     } else if (tool === "gradient" && layer?.type === "raster" && tracker.historyBefore && tracker.moved) {
       const ctx = layer.canvas.getContext("2d");
+      const selection = limitFor(layer);
       const startX = tracker.sx - layer.ox;
       const startY = tracker.sy - layer.oy;
       const endX = tracker.lx - layer.ox;
@@ -628,9 +695,17 @@ export default function useCanvasInteractions({
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, layer.canvas.width, layer.canvas.height);
       ctx.restore();
-      layer.contentHint = "edited";
-      commitPatchHistory(tracker.historyBefore, [layer.id], { selectedShape });
-      triggerFeedback("tool-gradient", "success", 140);
+      if (selection) {
+        const drawn = ctx.getImageData(0, 0, layer.canvas.width, layer.canvas.height);
+        ctx.putImageData(keepInsideSelection(tracker.historyBefore.layers[0].imageData, drawn, selection), 0, 0);
+      }
+      if (selection && selectionMissesLayer(selection, layer)) {
+        reportOutside("gradient", "The selection isn't on this layer.");
+      } else {
+        layer.contentHint = "edited";
+        commitPatchHistory(tracker.historyBefore, [layer.id], { selectedShape });
+        triggerFeedback("tool-gradient", "success", 140);
+      }
     } else if (["rect", "ellipse", "line", "polygon", "star", "pen"].includes(tool) && layer?.type === "vector" && tracker.preview) {
       const shape = ensureShape({ ...tracker.preview });
       layer.shapes.push(shape);
@@ -652,6 +727,7 @@ export default function useCanvasInteractions({
     tracker.historyBefore = null;
     tracker.moved = false;
     tracker.strokeBounds = null;
+    tracker.limit = null;
     tracker.penDown = false;
     bump();
   }, [
@@ -662,7 +738,9 @@ export default function useCanvasInteractions({
     commitPatchHistory,
     commitRasterStroke,
     docRef,
+    limitFor,
     panningRef,
+    reportOutside,
     selectedShape,
     selectionMask,
     selectionRef,

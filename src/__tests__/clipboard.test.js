@@ -46,7 +46,7 @@ describe("selection clipboard helpers", () => {
 
   it("applies selection masks when reading and clearing pixels", () => {
     const layer = makeLayer();
-    const mask = { w: 2, h: 1, data: new Uint8Array([1, 0]) };
+    const mask = { w: 2, h: 1, data: new Uint8Array([255, 0]) };
     const selection = { layerId: layer.id, rect: { x: 0, y: 0, w: 2, h: 1 }, mask, floating: null };
     const imageData = readSelectionImageData(layer, selection);
 
@@ -57,6 +57,15 @@ describe("selection clipboard helpers", () => {
     const cleared = layer.canvas.getContext("2d").getImageData(0, 0, 2, 1).data;
     expect(cleared[3]).toBe(0);
     expect(cleared[7]).toBe(255);
+  });
+
+  it("copies and clears a feathered edge by how far it is selected", () => {
+    const layer = makeLayer();
+    const mask = { w: 2, h: 1, data: new Uint8Array([51, 255]) };
+    const selection = { layerId: layer.id, rect: { x: 0, y: 0, w: 2, h: 1 }, mask, floating: null };
+    expect(readSelectionImageData(layer, selection).data[3]).toBe(51);
+    clearSelectionPixels(layer, selection);
+    expect(layer.canvas.getContext("2d").getImageData(0, 0, 1, 1).data[3]).toBe(204);
   });
 
   it("creates polygon masks for lasso selections", () => {
