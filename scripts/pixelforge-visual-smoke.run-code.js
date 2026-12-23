@@ -164,6 +164,43 @@ async (page) => {
 
       await page.screenshot({ path: screenshotPath, fullPage: true });
     }
+    // SVG export, end to end: draw a shape, read the dialog's note, download the file.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(urlFor("#/editor"), { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Rectangle", exact: true }).click();
+    const drawBox = await page.locator(".pf-viewport canvas").first().boundingBox();
+    const [midX, midY] = [drawBox.x + drawBox.width / 2, drawBox.y + drawBox.height / 2];
+    await page.mouse.move(midX - 80, midY - 50);
+    await page.mouse.down();
+    await page.mouse.move(midX + 80, midY + 50, { steps: 4 });
+    await page.mouse.up();
+    await page.getByRole("button", { name: "Export", exact: true }).first().click();
+    const exportDialog = page.getByRole("dialog", { name: "Export" });
+    await exportDialog.getByLabel("Format").selectOption("svg");
+    const svgScreenshot = `${screenshotRoot}/export-svg.png`;
+    await page.screenshot({ path: svgScreenshot });
+    const svgNote = await exportDialog.getByRole("status").innerText();
+    expect(/1 shape exports/.test(svgNote) && /Left out: Background \(pixels\)/.test(svgNote), {
+      viewport: "desktop 1440x900",
+      check: "SVG export names what it keeps and leaves out",
+      selector: ".pf-export-note",
+      screenshotPath: svgScreenshot,
+      message: `Unexpected SVG export note: ${svgNote}`,
+      recommendedFix: "Check buildSvgExport and SvgExportNote.",
+    });
+    const [svgDownload] = await Promise.all([
+      page.waitForEvent("download"),
+      exportDialog.getByRole("button", { name: "Export", exact: true }).click(),
+    ]);
+    await svgDownload.saveAs(`${screenshotRoot}/pixelforge-export.svg`);
+    expect(svgDownload.suggestedFilename() === "pixelforge-export.svg", {
+      viewport: "desktop 1440x900",
+      check: "SVG export downloads an .svg file",
+      selector: ".pf-export-note",
+      screenshotPath: svgScreenshot,
+      message: `Unexpected download name: ${svgDownload.suggestedFilename()}`,
+      recommendedFix: "Check the SVG branch of handleExport.",
+    });
   } catch (error) {
     result.failures.push({ viewport: "runtime", check: "script", message: error.message });
   }

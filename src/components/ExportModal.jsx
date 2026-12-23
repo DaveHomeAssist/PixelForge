@@ -1,12 +1,45 @@
 import { useRef, useState } from "react";
 import useFocusTrap from "../hooks/useFocusTrap.js";
 
+const LAYER_KIND = { raster: "pixels", text: "text" };
+
+function countShapes(count, verb, pluralVerb) {
+  return count === 1 ? `1 shape ${verb}` : `${count} shapes ${pluralVerb}`;
+}
+
+function SvgExportNote({ report, selectedOnly }) {
+  const { shapeCount, leftOut, plain, outside, crossing } = report;
+  const area = selectedOnly ? "selected region" : "canvas";
+  return (
+    <div className="pf-export-note" role="status">
+      <p>
+        <strong>
+          {shapeCount
+            ? `${countShapes(shapeCount, "exports", "export")} as real lines and colors.`
+            : "No visible shapes to export."}
+        </strong>
+      </p>
+      {leftOut.length > 0 && (
+        <p>
+          Left out: {leftOut.map(layer => `${layer.name} (${LAYER_KIND[layer.type] || layer.type})`).join(", ")}.
+          {" "}SVG carries shapes only, because pixels and text have no line data here. Use PNG for those.
+        </p>
+      )}
+      {plain.length > 0 && <p>Exported without effects, masks or clipping: {plain.join(", ")}.</p>}
+      {outside > 0 && <p>{countShapes(outside, "sits", "sit")} outside the {area} and won&apos;t export.</p>}
+      {crossing > 0 && <p>{countShapes(crossing, "crosses", "cross")} the edge of the {area} and will export whole.</p>}
+      {shapeCount > 0 && <p>A laser draws each outline in its stroke color, so dark strokes come out dim.</p>}
+    </div>
+  );
+}
+
 export default function ExportModal({
   open,
   initialOptions,
   selectionAvailable,
   onClose,
   onExport,
+  describeSvg,
 }) {
   const [format, setFormat] = useState(initialOptions?.format || "png");
   const [quality, setQuality] = useState(initialOptions?.quality ?? 0.92);
@@ -20,6 +53,9 @@ export default function ExportModal({
   useFocusTrap(open, containerRef, { restore: true, autoFocus: true, onEscape: onClose });
 
   if (!open) return null;
+  const isSvg = format === "svg";
+  const regionOnly = selectedOnly && selectionAvailable;
+  const svgReport = isSvg ? describeSvg(regionOnly) : null;
   const resolvedScale = scale === "custom" ? Number(customScale) || 1 : Number(scale);
   const submit = () => {
     onExport({
@@ -27,7 +63,7 @@ export default function ExportModal({
       quality,
       scale: resolvedScale,
       includeBackground,
-      selectedOnly: selectedOnly && selectionAvailable,
+      selectedOnly: regionOnly,
       filename: filename.trim() || "pixelforge-export",
     });
   };
@@ -55,9 +91,10 @@ export default function ExportModal({
                 <option value="png">PNG</option>
                 <option value="jpg">JPG</option>
                 <option value="webp">WebP</option>
+                <option value="svg">SVG (shapes only)</option>
               </select>
             </label>
-            <label>
+            {!isSvg && <label>
               <span>Scale</span>
               <select className="pf-select" value={scale} onChange={e => setScale(e.target.value)}>
                 <option value={0.5}>0.5x</option>
@@ -66,14 +103,14 @@ export default function ExportModal({
                 <option value={3}>3x</option>
                 <option value="custom">Custom</option>
               </select>
-            </label>
-            {scale === "custom" && (
+            </label>}
+            {!isSvg && scale === "custom" && (
               <label>
                 <span>Custom Scale</span>
                 <input className="pf-input" type="number" min="0.1" max="8" step="0.1" value={customScale} onChange={e => setCustomScale(e.target.value)} />
               </label>
             )}
-            {format !== "png" && (
+            {!isSvg && format !== "png" && (
               <label>
                 <span>Quality</span>
                 <input className="pf-slider" type="range" min="0.2" max="1" step="0.01" value={quality} onChange={e => setQuality(+e.target.value)} />
@@ -85,13 +122,14 @@ export default function ExportModal({
             </label>
           </div>
           <div className="pf-inline-actions" style={{ marginTop: 14 }}>
-            <label className="pf-checkbox-row"><input type="checkbox" checked={includeBackground} onChange={e => setIncludeBackground(e.target.checked)} /><span>Include Background</span></label>
+            {!isSvg && <label className="pf-checkbox-row"><input type="checkbox" checked={includeBackground} onChange={e => setIncludeBackground(e.target.checked)} /><span>Include Background</span></label>}
             <label className={`pf-checkbox-row ${!selectionAvailable ? "muted" : ""}`}><input type="checkbox" checked={selectedOnly} disabled={!selectionAvailable} onChange={e => setSelectedOnly(e.target.checked)} /><span>Selected Region Only</span></label>
           </div>
+          {isSvg && <SvgExportNote report={svgReport} selectedOnly={regionOnly} />}
         </div>
         <div className="pf-modal-actions">
           <button type="button" className="pf-chip-btn" onClick={onClose}>Cancel</button>
-          <button type="button" className="pf-chip-btn active" onClick={submit}>Export</button>
+          <button type="button" className="pf-chip-btn active" disabled={isSvg && !svgReport.shapeCount} onClick={submit}>Export</button>
         </div>
       </div>
     </div>

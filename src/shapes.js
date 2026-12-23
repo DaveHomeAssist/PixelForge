@@ -92,7 +92,7 @@ export function applyLineHandle(shape, handle, startShape, dx, dy) {
   shape.y2 = startShape.y2 + dy;
 }
 
-function buildRegularPoints(s, count, inset = 1) {
+export function buildRegularPoints(s, count, inset = 1) {
   const cx = s.x + s.w / 2;
   const cy = s.y + s.h / 2;
   const rx = Math.abs(s.w / 2);
