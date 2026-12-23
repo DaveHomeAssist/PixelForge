@@ -135,14 +135,14 @@ Found on Dec 23 while writing [ROADMAP.md](ROADMAP.md). They belong to its Relea
   - `done_when:` Automated tests, using files committed under `scripts/fixtures/` or test fixtures, cover: save a `.pforge` with raster, vector and text layers and open it back with the same content; import a real PNG, JPG and SVG; export PNG, JPG and WebP at 1x and 2x, plus selected region only. Any failure found is fixed or filed here as a new task.
   - `notes:` P1. Third item on the Notion roadmap (file workflow proof). Partly covered: [src/__tests__/serialization.test.js](src/__tests__/serialization.test.js), [src/__tests__/projectFiles.test.js](src/__tests__/projectFiles.test.js) and [src/__tests__/imageImport.test.js](src/__tests__/imageImport.test.js) test the pieces with mocks, not the full path with real files. Done Dec 23: `scripts/pixelforge-file-smoke.run-code.js` runs in CI with real files. It found that autosaved drafts dropped raster layer effects (fixed) and led to Q-022.
 
-- [ ] **Q-022**: Keep moved selection pixels when saving mid move
-  - `status:` `claimed`
+- [x] **Q-022**: Keep moved selection pixels when saving mid move
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
   - `claimed_at:` `2026-12-23T04:57:00-05:00`
-  - `lease_until:` `2026-12-23T06:57:00-05:00`
-  - `branch_or_pr:` `claude/keep-moved-pixels-1223`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#105](https://github.com/DaveHomeAssist/PixelForge/pull/105)
   - `done_when:` Move a selection, then save or let autosave run before dropping it: the saved file and the draft hold the moved pixels, undo still works, and tests cover both.
-  - `notes:` P1. Found Dec 23 by reading the code, not yet reproduced. `nudgeMarquee` in [src/PixelForge.jsx](src/PixelForge.jsx) lifts the pixels out of the layer until they are dropped, and Save and autosave read only the layers. Exports already include them.
+  - `notes:` P1. Found Dec 23 by reading the code. `nudgeMarquee` in [src/PixelForge.jsx](src/PixelForge.jsx) lifts the pixels out of the layer until they are dropped, and Save and autosave read only the layers. Exports already include them. Done Dec 23: reproduced on the live site first. The recovered draft had a clear gap where the moved pixels were, and undo brought back the same gap. Save and autosave now write the pixels where they are on screen, and undo restores the original during and after a move. Covered by `src/__tests__/floatingSelection.test.jsx` and ten browser checks in `scripts/pixelforge-file-smoke.run-code.js`. Repeated live on e4abc7a: the draft recovered whole and undo restored the original.
 
 - [ ] **Q-021**: Make the Gaussian Blur strength slider work
   - `status:` `open`
