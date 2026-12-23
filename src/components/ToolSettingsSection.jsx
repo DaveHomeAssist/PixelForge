@@ -33,7 +33,6 @@ export default function ToolSettingsSection({
   color2,
   applyPrimaryColor,
   applySecondaryColor,
-  colorStackEnabled = false,
   palettesApi,
   collapsed = false,
   onToggle,
@@ -130,20 +129,17 @@ export default function ToolSettingsSection({
                 <span style={{ fontSize: 10, color: "#6c7a84", minWidth: 28, textAlign: "right" }}>{Math.round(brushOpacity * 100)}%</span>
               </div>
             </div>
-            {colorStackEnabled && (
-              <div className="pf-prop-row">
-                <span className="pf-prop-label">Color</span>
-                <button
-                  className="pf-chip-btn"
-                  type="button"
-                  aria-label="Brush primary color picker"
-                  onClick={event => setPicker({ which: 1, anchorRect: event.currentTarget.getBoundingClientRect() })}
-                >
-                  <span className="pf-color-inline" style={{ background: color1, marginRight: 8 }} />
-                  Primary
-                </button>
-              </div>
-            )}
+            <div className="pf-prop-row">
+              <span className="pf-prop-label">Color</span>
+              <button
+                className="pf-color-inline"
+                type="button"
+                style={{ background: color1 }}
+                aria-label="Brush primary color picker"
+                title="Primary color"
+                onClick={event => setPicker({ which: 1, anchorRect: event.currentTarget.getBoundingClientRect() })}
+              />
+            </div>
             <div className="pf-field-help">Brush opacity and size carry across both paint and erase modes.</div>
           </>
         )}

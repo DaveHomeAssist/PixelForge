@@ -38,6 +38,15 @@ describe("useColorPalettes", () => {
     expect(result.current.palettes).toHaveLength(0);
   });
 
+  it("adds a color to the palette that already has the name", () => {
+    const { result } = renderHook(() => useColorPalettes(prefs()));
+    act(() => { result.current.savePalette("Work", ["#123456"]); });
+    act(() => { result.current.savePalette(" Work ", ["#654321"]); });
+    act(() => { result.current.savePalette("Work", ["#123456"]); });
+    expect(result.current.palettes).toHaveLength(1);
+    expect(result.current.palettes[0].colors).toEqual(["#123456", "#654321"]);
+  });
+
   it("migrates existing recents on first load", () => {
     const { result } = renderHook(() => useColorPalettes(prefs(["#010203", "#abc"])));
 

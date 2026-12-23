@@ -437,13 +437,13 @@ async (page) => {
 
     /* ---- Edits stay inside a selection ---- */
     area = "inside a selection";
-    // The adjustments menu is behind a preview flag. Turn it on here, so every
-    // adjustment is checked and not only the ones on show.
+    // Someone who used the editor before has the old preview flags stored as off.
+    // Every adjustment has to be on their menu all the same.
     await goto("#/home");
     await page.evaluate(() => {
       const key = "PixelForge.prefs.v1";
       const prefs = JSON.parse(window.localStorage.getItem(key) || "{}");
-      prefs.uiPrefs = { ...prefs.uiPrefs, tier2Flags: { ...prefs.uiPrefs?.tier2Flags, adjustments: true } };
+      prefs.uiPrefs = { ...prefs.uiPrefs, tier2Flags: { adjustments: false, colorStack: false, serializationV2: false } };
       window.localStorage.setItem(key, JSON.stringify(prefs));
     });
     await page.reload({ waitUntil: "networkidle" });
@@ -629,6 +629,24 @@ async (page) => {
       await settle();
     }
 
+    area = "image menu";
+    for (const [width, height] of [[1366, 768], [1024, 600]]) {
+      const size = page.viewportSize();
+      await page.setViewportSize({ width, height });
+      await page.getByRole("button", { name: "Image", exact: true }).click();
+      await settle();
+      const fit = await page.evaluate(() => {
+        const box = document.querySelector(".pf-menu-popover").getBoundingClientRect();
+        const root = document.scrollingElement;
+        return { inside: box.left >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight, page: root.scrollHeight - root.clientHeight };
+      });
+      expect(fit.inside && fit.page <= 0, `The Image menu fits ${width}x${height}`, JSON.stringify(fit), ".pf-menu-popover");
+      await page.screenshot({ path: `${screenshotRoot}/image-menu-${width}x${height}.png` });
+      await page.keyboard.press("Escape");
+      await page.setViewportSize(size);
+      await settle();
+    }
+
     area = "shape a selection";
     const count = async (check) => {
       await openCopy(detailed);
@@ -670,6 +688,89 @@ async (page) => {
     await drag([[10, 390], [60, 390]]);
     const free = await comparePixels(whole, await shot());
     expect(free.over > 0, "After Esc the brush paints anywhere again", JSON.stringify(free));
+
+    /* ---- Color picker ---- */
+    area = "color picker";
+    await page.keyboard.press("Escape");
+    const picker = page.locator("[data-color-picker-popover]");
+    const primary = () => page.getByLabel("Primary color hex value").inputValue();
+    const palette = () => page.getByRole("tab", { name: /^Properties/ }).click();
+    const openPicker = async () => {
+      await palette();
+      await page.getByRole("button", { name: "Primary color picker", exact: true }).click();
+      await picker.waitFor({ state: "visible" });
+    };
+    await openPicker();
+    await picker.getByLabel("HEX value").fill("#ffffff");
+    await picker.getByRole("slider", { name: "Hue", exact: true }).fill("240");
+    const pad = await picker.locator(".pf-color-picker-sv").boundingBox();
+    await page.mouse.move(pad.x + pad.width * 0.5, pad.y + pad.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(pad.x + pad.width - 1, pad.y + 1, { steps: 8 });
+    await page.mouse.up();
+    await settle();
+    const dragged = await primary();
+    const [red, green, blue] = [1, 3, 5].map(at => parseInt(dragged.slice(at, at + 2), 16));
+    expect(red < 12 && green < 12 && blue > 240, "The hue holds on white and a drag picks a full blue", dragged, "[data-color-picker-popover]");
+    await page.screenshot({ path: `${screenshotRoot}/color-picker.png` });
+    await picker.getByLabel("Palette name").fill("Show");
+    await picker.getByRole("button", { name: "Save color" }).click();
+    await picker.getByLabel("HEX value").fill("#ff8000");
+    await picker.getByRole("button", { name: "Save color" }).click();
+    expect(await picker.getByRole("button", { name: /^Show #/ }).count() === 2, "A palette holds more than one color", "Colors in Show: not 2", ".pf-color-picker-palettes");
+    await page.keyboard.press("Escape");
+    expect(await picker.count() === 0 && await primary() === "#ff8000", "Escape closes the picker and keeps the color", await primary());
+    await page.waitForTimeout(500);
+    await goto("#/home");
+    await page.reload({ waitUntil: "networkidle" });
+    await goto("#/editor");
+    await palette();
+    // A new canvas starts with the standard colors. The last ones are a click away.
+    expect(await page.getByTitle("#ff8000", { exact: true }).count() === 1, "The last color is in the recent colors on the next visit", "No #ff8000", ".pf-recent-row");
+    await openPicker();
+    expect(await picker.getByRole("button", { name: /^Show #/ }).count() === 2, "Saved palettes are there on the next visit", "Show is gone", ".pf-color-picker-palettes");
+    await picker.getByRole("button", { name: "Delete palette Show" }).click();
+    expect(await picker.getByRole("button", { name: /^Show #/ }).count() === 0, "A palette can be deleted", "Show is still there", ".pf-color-picker-palettes");
+    await page.keyboard.press("Escape");
+    for (const [width, height] of [[1024, 600], [390, 844], [844, 390]]) {
+      const size = page.viewportSize();
+      await page.setViewportSize({ width, height });
+      await settle();
+      await openPicker();
+      await settle();
+      const fit = await page.evaluate(() => {
+        const box = document.querySelector("[data-color-picker-popover]").getBoundingClientRect();
+        const root = document.scrollingElement;
+        return { inside: box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight, page: root.scrollHeight - root.clientHeight };
+      });
+      expect(fit.inside && fit.page <= 0, `The color picker fits ${width}x${height}`, JSON.stringify(fit), "[data-color-picker-popover]");
+      await page.screenshot({ path: `${screenshotRoot}/color-picker-${width}x${height}.png` });
+      await page.keyboard.press("Escape");
+      await page.setViewportSize(size);
+      await settle();
+    }
+
+    /* ---- Older and newer project files ---- */
+    area = "project versions";
+    // The reload above cleared the earlier pictures, so take this one again.
+    await openCopy(detailed);
+    const detailedShot = await shot();
+    for (const version of [undefined, 1, 2, 3]) {
+      const old = { ...detailed };
+      if (version === undefined) delete old.v;
+      else old.v = version;
+      await openCopy(old);
+      await samePicture(detailedShot, await shot(), `A file with ${version ? `version ${version}` : "no version number"} opens with the same picture`);
+      const saved = await saveProject();
+      expect(JSON.parse(saved).v === 3 && !("guides" in JSON.parse(saved)), `${version ? `Version ${version}` : "No version"} saves as version 3`, saved.slice(0, 80));
+      await openCopy(JSON.parse(saved));
+      await samePicture(detailedShot, await shot(), `${version ? `Version ${version}` : "No version"} looks the same after a save and a reopen`);
+    }
+    const extras = { guides: { x: [40, 200], y: [120] }, viewPrefs: { showGrid: true } };
+    await openCopy({ ...detailed, ...extras });
+    await samePicture(detailedShot, await shot(), "A file that carries guides opens with the same picture");
+    const carried = JSON.parse(await saveProject());
+    expect(JSON.stringify({ guides: carried.guides, viewPrefs: carried.viewPrefs }) === JSON.stringify(extras), "Guides in a file are still there after a save", JSON.stringify(carried.guides));
 
     /* ---- Import real images ---- */
     area = "import";

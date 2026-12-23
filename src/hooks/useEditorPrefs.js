@@ -8,11 +8,16 @@ import { BRUSH_PRESETS } from "../brushes.js";
 
 const VALID_PRESET_IDS = new Set(BRUSH_PRESETS.map(p => p.id));
 
+const COLOR_SETTLE_MS = 300;
+
 function loadPrefs() {
   try {
     const raw = window.localStorage.getItem(PREFS_KEY);
     if (!raw) return { prefs: DEFAULT_PREFS, loadedFromStorage: false };
-    return { prefs: mergePrefs(DEFAULT_PREFS, JSON.parse(raw)), loadedFromStorage: true };
+    const stored = JSON.parse(raw);
+    // Left over from the preview flags, which are gone. Nothing reads them.
+    delete stored?.uiPrefs?.tier2Flags;
+    return { prefs: mergePrefs(DEFAULT_PREFS, stored), loadedFromStorage: true };
   } catch {
     window.localStorage.removeItem(PREFS_KEY);
     return { prefs: DEFAULT_PREFS, loadedFromStorage: false };
@@ -137,8 +142,6 @@ export default function useEditorPrefs({
           fillOn: loaded.toolPrefs.fillOn ?? fillOn,
           strokeOn: loaded.toolPrefs.strokeOn ?? strokeOn,
           bucketTolerance: loaded.toolPrefs.bucketTolerance ?? bucketTolerance,
-          color1: loaded.toolPrefs.recentColors?.[0] ?? color1,
-          color2: loaded.toolPrefs.recentColors?.[1] ?? color2,
           tool,
           mobilePanelTab: normalizePanelTab(loaded.uiPrefs.mobileTab ?? mobilePanelTab),
           brushSizeTool: loadedBrushSize,
@@ -156,15 +159,13 @@ export default function useEditorPrefs({
       prev.fillOn !== fillOn ||
       prev.strokeOn !== strokeOn ||
       prev.bucketTolerance !== bucketTolerance ||
-      prev.color1 !== color1 ||
-      prev.color2 !== color2 ||
       prev.tool !== tool ||
       prev.brushSizeTool !== (["brush", "eraser"].includes(tool) ? brushSize : prev.brushSizeTool) ||
       prev.mobilePanelTab !== mobilePanelTab;
 
     if (!changed) return;
 
-    prevSyncRef.current = { brushSize, brushOpacity, brushPreset, strokeW, fillOn, strokeOn, bucketTolerance, color1, color2, tool, mobilePanelTab, brushSizeTool: brushSize };
+    prevSyncRef.current = { brushSize, brushOpacity, brushPreset, strokeW, fillOn, strokeOn, bucketTolerance, tool, mobilePanelTab, brushSizeTool: brushSize };
 
     updatePrefs(current => {
       let next = current;
@@ -182,15 +183,6 @@ export default function useEditorPrefs({
           toolPrefs: { brushSize, brushOpacity, brushPreset, strokeWidth: strokeW, fillOn, strokeOn, bucketTolerance },
         });
       }
-      // Recent colors
-      const nextRecentColors = pushRecentValue(
-        pushRecentValue(current.toolPrefs.recentColors, color1, RECENT_COLORS_LIMIT),
-        color2,
-        RECENT_COLORS_LIMIT,
-      );
-      if (JSON.stringify(current.toolPrefs.recentColors) !== JSON.stringify(nextRecentColors)) {
-        next = mergePrefs(next, { toolPrefs: { recentColors: nextRecentColors } });
-      }
       // Recent brush sizes (only when brush/eraser active)
       if (["brush", "eraser"].includes(tool)) {
         const nextRecentSizes = pushRecentValue(current.toolPrefs.recentBrushSizes, brushSize, RECENT_SIZES_LIMIT);
@@ -205,7 +197,35 @@ export default function useEditorPrefs({
       }
       return next;
     });
-  }, [brushOpacity, brushPreset, brushSize, bucketTolerance, color1, color2, fillOn, mobilePanelTab, strokeOn, strokeW, tool, updatePrefs]);
+  }, [brushOpacity, brushPreset, brushSize, bucketTolerance, fillOn, mobilePanelTab, strokeOn, strokeW, tool, updatePrefs]);
+
+  // Colors wait until they stop changing, so dragging in a picker adds the color
+  // it ends on and not every one on the way. The first two are the wells on the
+  // next visit: primary first, then secondary.
+  const seenColorsRef = useRef(null);
+  useEffect(() => {
+    if (!hydratedRef.current) return undefined;
+    const colors = `${color1} ${color2}`;
+    if (seenColorsRef.current === null && loadedFromStorageRef.current) {
+      const [first, second] = latestPrefsRef.current.toolPrefs.recentColors || [];
+      seenColorsRef.current = `${first ?? color1} ${second ?? color2}`;
+      return undefined;
+    }
+    if (seenColorsRef.current === colors) return undefined;
+    const timer = setTimeout(() => {
+      seenColorsRef.current = colors;
+      updatePrefs(current => mergePrefs(current, {
+        toolPrefs: {
+          recentColors: pushRecentValue(
+            pushRecentValue(current.toolPrefs.recentColors, color2, RECENT_COLORS_LIMIT),
+            color1,
+            RECENT_COLORS_LIMIT,
+          ),
+        },
+      }));
+    }, COLOR_SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [color1, color2, updatePrefs]);
 
   return {
     prefs,

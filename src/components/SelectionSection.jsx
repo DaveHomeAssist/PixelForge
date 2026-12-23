@@ -11,7 +11,6 @@ export default function SelectionSection({
   duplicateSelectedShape,
   deleteSelectedShape,
   feedbackClass,
-  colorStackEnabled = false,
   palettesApi,
   collapsed = false,
   onToggle,
@@ -47,31 +46,18 @@ export default function SelectionSection({
           />
           <span>{label}</span>
         </label>
-        {colorStackEnabled ? (
-          <button
-            className="pf-color-inline"
-            type="button"
-            disabled={!enabled}
-            style={{ background: color }}
-            aria-label={`${label} color picker`}
-            onClick={event => {
-              if (!enabled) return;
-              beginSelectionFieldEdit();
-              setPicker({ field, label, anchorRect: event.currentTarget.getBoundingClientRect() });
-            }}
-          />
-        ) : (
-          <input
-            className="pf-color-inline"
-            type="color"
-            value={color}
-            disabled={!enabled}
-            onFocus={beginSelectionFieldEdit}
-            onChange={e => handleSelectionFieldInput(field, e.target.value)}
-            onBlur={commitSelectionFieldEdits}
-            aria-label={`${label} color`}
-          />
-        )}
+        <button
+          className="pf-color-inline"
+          type="button"
+          disabled={!enabled}
+          style={{ background: color }}
+          aria-label={`${label} color picker`}
+          title={`${label} color`}
+          onClick={event => {
+            beginSelectionFieldEdit();
+            setPicker({ field, label, anchorRect: event.currentTarget.getBoundingClientRect() });
+          }}
+        />
       </div>
     );
   };

@@ -58,7 +58,7 @@ If you're coming back to an unsaved project, PixelForge detects the autosaved dr
 - **Right panel** — context-sensitive sections for the active tool, selection, colors, and layers
 - **Status bar** (bottom) — document size, zoom, active layer, save state
 
-On small screens the right panel collapses to a tab strip (Next / Tool / Selection / Colors / Layers).
+On small screens the right panel collapses to a tab strip (Tool / Layers / Properties / History).
 
 ---
 
@@ -101,9 +101,18 @@ Pick a preset from the row at the top of the Tool panel when Brush is active. Yo
 
 Two color wells (Primary **P** and Secondary **S**) live next to the toolbar.
 
-- Click a well to open the native color picker
+- Click a well to open your browser's own color picker
 - `X` swaps primary and secondary
-- In the **Colors** panel, use recent colors or 24 starter swatches, or type a hex value
+- In the **Palette** section of the **Properties** tab, use recent colors or 24 starter swatches, or type a hex value
+
+### Color picker
+
+Click a color box to open it: beside the hex values in **Palette**, in the Brush settings, or next to **Fill** and **Stroke** of a selected shape.
+
+- Drag in the color field, or use the arrow keys (`Shift` moves by 10), and set **Hue** below it
+- Type exact values as **HEX**, **RGB**, **HSL** or **HSV**
+- Name a palette and press **Save color** to keep a color. The same name adds the next color to it, and the **×** beside a palette deletes it. Palettes stay in this browser
+- `Esc` or a click outside closes the picker. A shape's new color is one undo step
 
 ---
 
@@ -150,7 +159,7 @@ All three paths scale the image to fit the document, center it, and add it as a 
 - **Curves:** drag on the graph to add and move points. Arrow keys move the selected point, `Shift` moves it by 10, and `Delete` removes it. The sliders under the graph do the same.
 - **Channel:** pick RGB for all colors together, or Red, Green or Blue alone. **Reset** clears the channel you are on.
 
-The command palette (`Cmd/Ctrl+K`) also has quick adjustments, such as Brightness, Invert and Sepia, and **Gaussian Blur…** with a strength from 0 to 50 pixels.
+The **Image** menu also has Brightness, Contrast, Hue, Saturation, Lightness, Threshold, Posterize, Gaussian Blur, Motion Blur and Noise, each with a preview and an amount, and Invert, Grayscale, Sepia and Sharpen, which apply at once. **Gaussian Blur…** goes from 0 to 50 pixels. The command palette (`Cmd/Ctrl+K`) runs them too, with quick amounts such as Brightness +18.
 
 ### Export
 

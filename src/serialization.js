@@ -20,6 +20,35 @@ function toDocDim(value, fallback) {
   return n;
 }
 
+// Guides and view settings that a project file can carry. The editor doesn't draw
+// guides yet, so a file that has them keeps them through open, edit and save.
+const MAX_GUIDES = 200;
+const VIEW_PREF_KEYS = ["showGrid", "showRulers", "snapToGrid", "pixelPreview"];
+
+function readGuides(raw) {
+  const line = (values) => (Array.isArray(values) ? values : [])
+    .filter(value => typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_LAYER_OFFSET)
+    .slice(0, MAX_GUIDES);
+  return { x: line(raw?.x), y: line(raw?.y) };
+}
+
+function readViewPrefs(raw) {
+  return Object.fromEntries(VIEW_PREF_KEYS
+    .filter(key => typeof raw?.[key] === "boolean")
+    .map(key => [key, raw[key]]));
+}
+
+// What a document holds besides its layers. Saved files, drafts and undo steps
+// all start from this. Empty parts stay out, so most files don't change at all.
+export function documentExtras(editorDoc) {
+  const guides = readGuides(editorDoc?.guides);
+  const viewPrefs = readViewPrefs(editorDoc?.viewPrefs);
+  return {
+    ...(guides.x.length || guides.y.length ? { guides } : {}),
+    ...(Object.keys(viewPrefs).length ? { viewPrefs } : {}),
+  };
+}
+
 function toLayerOffset(value) {
   const n = Number(value) || 0;
   if (!Number.isFinite(n)) return 0;
@@ -105,6 +134,7 @@ export function buildProjectPayload(editorDoc, docW, docH, activeId, selectedSha
     h: docH,
     aid: activeId,
     selectedShape,
+    ...documentExtras(editorDoc),
     layers: editorDoc.order.map(id => serializeLayer(editorDoc.layers[id])),
   };
 }
@@ -147,41 +177,27 @@ export async function buildDraftPayload(editorDoc, docW, docH, activeId, selecte
     h: docH,
     aid: activeId,
     selectedShape,
+    ...documentExtras(editorDoc),
     layers: layers.filter(Boolean),
   };
 }
 
-function normalizeProjectForRead(data, options = {}) {
+function readProjectHeader(data) {
   if (!data || !Array.isArray(data.layers)) throw new Error("Bad format");
   if (data.layers.length > MAX_LAYERS) {
     throw new Error(`Bad format: more than ${MAX_LAYERS} layers`);
   }
-  const version = data.v ?? (options.serializationV2 ? 1 : null);
+  // The first files had no version number.
+  const version = data.v ?? 1;
   if (version !== 1 && version !== 2 && version !== 3) throw new Error("Bad format");
-  if (!options.serializationV2) return { data, version, guides: null, viewPrefs: null };
-  return {
-    data: {
-      ...data,
-      v: Math.max(2, version),
-      guides: data.guides || { x: [], y: [] },
-      viewPrefs: data.viewPrefs || {},
-    },
-    version: Math.max(2, version),
-    guides: data.guides || { x: [], y: [] },
-    viewPrefs: data.viewPrefs || {},
-  };
+  return { version: Math.max(2, version), guides: readGuides(data.guides), viewPrefs: readViewPrefs(data.viewPrefs) };
 }
 
-export async function hydrateProject(data, options = {}) {
-  const normalized = normalizeProjectForRead(data, options);
-  const projectData = normalized.data;
+export async function hydrateProject(projectData) {
+  const { version, guides, viewPrefs } = readProjectHeader(projectData);
   const width = toDocDim(projectData.w, DEFAULT_W);
   const height = toDocDim(projectData.h, DEFAULT_H);
-  const nextDoc = { layers: {}, order: [] };
-  if (options.serializationV2) {
-    nextDoc.guides = normalized.guides;
-    nextDoc.viewPrefs = normalized.viewPrefs;
-  }
+  const nextDoc = { layers: {}, order: [], guides, viewPrefs };
 
   for (const rawLayer of projectData.layers) {
     if (rawLayer.type === "raster") {
@@ -279,11 +295,9 @@ export async function hydrateProject(data, options = {}) {
     docH: height,
     activeId: projectData.aid && nextDoc.layers[projectData.aid] ? projectData.aid : nextDoc.order[0],
     selectedShape: projectData.selectedShape || null,
-    ...(options.serializationV2 ? {
-      version: normalized.version,
-      guides: normalized.guides,
-      viewPrefs: normalized.viewPrefs,
-    } : {}),
+    version,
+    guides,
+    viewPrefs,
   };
 }
 

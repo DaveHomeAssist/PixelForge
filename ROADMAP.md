@@ -57,7 +57,7 @@ Shipped Dec 23 in [PR 103](https://github.com/DaveHomeAssist/PixelForge/pull/103
 status: 🌐
 goal: Change part of a photo without touching the rest, with the adjustments a photo needs.
 
-Shipped Dec 23 in [PR 106](https://github.com/DaveHomeAssist/PixelForge/pull/106), except the hidden adjustments menu, which waits on Dave.
+Shipped Dec 23 in [PR 106](https://github.com/DaveHomeAssist/PixelForge/pull/106), and the hidden features in [PR 107](https://github.com/DaveHomeAssist/PixelForge/pull/107).
 
 ### Stay inside the selection
 - [🌐] **Brush, eraser, bucket and gradient** change only selected pixels. Q-006, Q-007
@@ -66,13 +66,13 @@ Shipped Dec 23 in [PR 106](https://github.com/DaveHomeAssist/PixelForge/pull/106
 
 ### Adjust
 - [🌐] **Working blur strength**: 0 leaves the picture alone, and more blurs more. Q-021
-- [🟣] **Release the hidden adjustments**: Dave decides; the blur fix it waited for is in. Q-013
+- [🌐] **Hidden features released**: 14 more adjustments in the Image menu, and the color picker with saved palettes. Q-013
 - [🌐] **Levels and Curves** with live preview. Q-025
 
 ### Exit gate
 - [🌐] With a lasso selection active, zero pixels outside it change for every paint, fill, adjustment and filter: compared pixel by pixel in CI
 - [🌐] Levels and Curves preview live and undo in 1 step
-- [🟣] Zero finished features sit behind a flag that has no switch: open until Q-013 is decided
+- [🌐] Zero finished features sit behind a flag that has no switch: all nine flags are gone
 
 ## Release 1.3: Vector and Laser Live
 status: 🎬
@@ -140,8 +140,7 @@ Recommended: revisit after Release 1.2. If video goes ahead, the time based proj
 | Stand in | Replaced in |
 | --- | --- |
 | Mask is a fixed 5% inset, and clipping does not clip | Hidden since 1.1, real in 1.4 |
-| Hidden adjustments still run from the command palette, so the flag hides only the menu | Q-013 |
-| Six feature flags that nothing reads | Q-013 |
+| Guides in a project file are kept but not drawn | Not planned yet |
 | Model name fixed in the code | Side lane |
 
 ## Out of scope

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import SelectionSection from "../components/SelectionSection.jsx";
 
 describe("SelectionSection recolor controls", () => {
-  it("updates fill and commits once on blur", () => {
+  it("updates fill live and commits once when the picker closes", () => {
     const begin = vi.fn();
     const input = vi.fn();
     const commit = vi.fn();
@@ -20,13 +20,15 @@ describe("SelectionSection recolor controls", () => {
       />,
     );
 
-    const fill = screen.getByLabelText("Fill color");
-    fireEvent.focus(fill);
-    fireEvent.change(fill, { target: { value: "#abcdef" } });
-    fireEvent.blur(fill);
-
+    fireEvent.click(screen.getByRole("button", { name: "Fill color picker" }));
+    const hex = screen.getByLabelText("HEX value");
+    fireEvent.change(hex, { target: { value: "#abcdef" } });
     expect(begin).toHaveBeenCalled();
     expect(input).toHaveBeenCalledWith("fill", "#abcdef");
+    expect(commit).not.toHaveBeenCalled();
+
+    fireEvent.pointerDown(document.body);
     expect(commit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

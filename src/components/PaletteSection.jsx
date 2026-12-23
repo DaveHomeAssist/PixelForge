@@ -16,7 +16,6 @@ export default function PaletteSection({
   commitColor,
   feedbackClass,
   fieldFeedbackClass,
-  colorStackEnabled = false,
   palettesApi,
   collapsed = false,
   onToggle,
@@ -67,57 +66,46 @@ export default function PaletteSection({
             />
           ))}
         </div>
-        {colorStackEnabled ? (
-          <div className="pf-hex-row">
-            <button
-              className={`pf-chip-btn ${feedbackClass("color-primary")}`}
-              type="button"
-              onClick={event => openPicker(1, event)}
-              aria-label="Primary color picker"
-              title="Primary"
-              style={{ flex: 1, justifyContent: "flex-start" }}
-            >
-              <span className="pf-color-inline" style={{ background: color1, marginRight: 8 }} />
-              Primary
-            </button>
-            <button
-              className={`pf-chip-btn ${feedbackClass("color-secondary")}`}
-              type="button"
-              onClick={event => openPicker(2, event)}
-              aria-label="Secondary color picker"
-              title="Secondary"
-              style={{ flex: 1, justifyContent: "flex-start" }}
-            >
-              <span className="pf-color-inline" style={{ background: color2, marginRight: 8 }} />
-              Secondary
-            </button>
-          </div>
-        ) : (
-          <div className="pf-hex-row">
-            <input
-              className={`pf-input ${fieldFeedbackClass("color1")}`}
-              style={{ flex: 1 }}
-              spellCheck={false}
-              value={color1Input}
-              onChange={e => setColor1Input(e.target.value)}
-              onBlur={() => commitColor(1, color1Input)}
-              onKeyDown={e => { if (e.key === "Enter") { commitColor(1, color1Input); e.currentTarget.blur(); } }}
-              title="Primary"
-              aria-label="Primary color hex value"
-            />
-            <input
-              className={`pf-input ${fieldFeedbackClass("color2")}`}
-              style={{ flex: 1 }}
-              spellCheck={false}
-              value={color2Input}
-              onChange={e => setColor2Input(e.target.value)}
-              onBlur={() => commitColor(2, color2Input)}
-              onKeyDown={e => { if (e.key === "Enter") { commitColor(2, color2Input); e.currentTarget.blur(); } }}
-              title="Secondary"
-              aria-label="Secondary color hex value"
-            />
-          </div>
-        )}
+        <div className="pf-hex-row">
+          <button
+            className={`pf-color-inline ${feedbackClass("color-primary")}`}
+            type="button"
+            style={{ background: color1 }}
+            onClick={event => openPicker(1, event)}
+            aria-label="Primary color picker"
+            title="Primary color"
+          />
+          <input
+            className={`pf-input ${fieldFeedbackClass("color1")}`}
+            style={{ flex: 1 }}
+            spellCheck={false}
+            value={color1Input}
+            onChange={e => setColor1Input(e.target.value)}
+            onBlur={() => commitColor(1, color1Input)}
+            onKeyDown={e => { if (e.key === "Enter") { commitColor(1, color1Input); e.currentTarget.blur(); } }}
+            title="Primary"
+            aria-label="Primary color hex value"
+          />
+          <button
+            className={`pf-color-inline ${feedbackClass("color-secondary")}`}
+            type="button"
+            style={{ background: color2 }}
+            onClick={event => openPicker(2, event)}
+            aria-label="Secondary color picker"
+            title="Secondary color"
+          />
+          <input
+            className={`pf-input ${fieldFeedbackClass("color2")}`}
+            style={{ flex: 1 }}
+            spellCheck={false}
+            value={color2Input}
+            onChange={e => setColor2Input(e.target.value)}
+            onBlur={() => commitColor(2, color2Input)}
+            onKeyDown={e => { if (e.key === "Enter") { commitColor(2, color2Input); e.currentTarget.blur(); } }}
+            title="Secondary"
+            aria-label="Secondary color hex value"
+          />
+        </div>
         <ColorPickerPopover
           open={!!picker}
           value={pickerValue}

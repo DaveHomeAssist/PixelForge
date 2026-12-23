@@ -374,11 +374,6 @@ export default function PixelForge() {
     pixelPreview: !!prefs.uiPrefs.pixelPreview,
     darkMode: !!prefs.uiPrefs.darkMode,
   }), [prefs.uiPrefs.darkMode, prefs.uiPrefs.pixelPreview, prefs.uiPrefs.showGrid, prefs.uiPrefs.showRulers, prefs.uiPrefs.snapToGrid]);
-  const tier2PreviewActive = useMemo(
-    () => Object.values(prefs.uiPrefs.tier2Flags || {}).some(Boolean),
-    [prefs.uiPrefs.tier2Flags],
-  );
-  const colorStackEnabled = !!prefs.uiPrefs.tier2Flags?.colorStack;
   const colorPalettes = useColorPalettes(prefs);
   const toggleWorkspacePref = useCallback((key) => {
     updatePrefs(prev => mergePrefs(prev, { uiPrefs: { [key]: !prev.uiPrefs[key] } }));
@@ -1536,9 +1531,13 @@ export default function PixelForge() {
     { id: "cmd-sepia", label: "Sepia", group: "Adjustments", run: () => applyAdjustment("sepia", 0, "Sepia applied") },
     { id: "cmd-threshold", label: "Threshold", group: "Adjustments", run: () => applyAdjustment("threshold", 128, "Threshold applied") },
     { id: "cmd-posterize", label: "Posterize", group: "Adjustments", run: () => applyAdjustment("posterize", 4, "Posterize applied") },
+    { id: "cmd-hue", label: "Hue…", group: "Adjustments", run: () => openAdjustmentModal("hue") },
+    { id: "cmd-lightness", label: "Lightness…", group: "Adjustments", run: () => openAdjustmentModal("lightness") },
     { id: "cmd-levels", label: "Levels…", group: "Adjustments", run: () => openAdjustmentModal("levels") },
     { id: "cmd-curves", label: "Curves…", group: "Adjustments", run: () => openAdjustmentModal("curves") },
     { id: "cmd-blur", label: "Gaussian Blur…", group: "Filters", run: () => openAdjustmentModal("gaussianBlur") },
+    { id: "cmd-motion-blur", label: "Motion Blur…", group: "Filters", run: () => openAdjustmentModal("motionBlur") },
+    { id: "cmd-noise", label: "Noise…", group: "Filters", run: () => openAdjustmentModal("noise") },
     { id: "cmd-sharpen", label: "Sharpen", group: "Filters", run: () => applyFilter("sharpen") },
     { id: "cmd-grid", label: workspace.showGrid ? "Hide Grid" : "Show Grid", group: "View", run: () => toggleWorkspacePref("showGrid") },
     { id: "cmd-rulers", label: workspace.showRulers ? "Hide Rulers" : "Show Rulers", group: "View", run: () => toggleWorkspacePref("showRulers") },
@@ -1591,7 +1590,6 @@ export default function PixelForge() {
         handleOpenExport={() => setExportOpen(true)}
         handleQuickExport={quickExport}
         handleOpenAIGenerate={() => setAiModal("generate")}
-        prefs={prefs}
         imageActions={{
           canCrop: !!selectionMask,
           crop: cropSelection,
@@ -1868,7 +1866,6 @@ export default function PixelForge() {
                 color2={color2}
                 applyPrimaryColor={applyPrimaryColor}
                 applySecondaryColor={applySecondaryColor}
-                colorStackEnabled={colorStackEnabled}
                 palettesApi={colorPalettes}
                 collapsed={isSectionCollapsed("tool")}
                 onToggle={() => toggleSection("tool")}
@@ -1949,7 +1946,6 @@ export default function PixelForge() {
                   duplicateSelectedShape={duplicateSelectedShape}
                   deleteSelectedShape={deleteSelectedShape}
                   feedbackClass={feedbackClass}
-                  colorStackEnabled={colorStackEnabled}
                   palettesApi={colorPalettes}
                   collapsed={isSectionCollapsed("selection")}
                   onToggle={() => toggleSection("selection")}
@@ -1979,7 +1975,6 @@ export default function PixelForge() {
                 commitColor={commitColor}
                 feedbackClass={feedbackClass}
                 fieldFeedbackClass={fieldFeedbackClass}
-                colorStackEnabled={colorStackEnabled}
                 palettesApi={colorPalettes}
                 collapsed={isSectionCollapsed("palette")}
                 onToggle={() => toggleSection("palette")}
@@ -2016,7 +2011,6 @@ export default function PixelForge() {
         isDirty={isDirty}
         lastSavedAt={lastSavedAt}
         clipboardStatus={clipboardStatus}
-        tier2PreviewActive={tier2PreviewActive}
         compatibilityMessage={compatibilityMessage}
       />
 
