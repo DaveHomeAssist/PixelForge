@@ -305,11 +305,12 @@ async (page) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(urlFor("#/editor"), { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Rectangle", exact: true }).click();
-    const drawBox = await page.locator(".pf-viewport canvas").first().boundingBox();
-    const [midX, midY] = [drawBox.x + drawBox.width / 2, drawBox.y + drawBox.height / 2];
-    await page.mouse.move(midX - 80, midY - 50);
+    // Start on the starter card's own text: only its buttons may stop a stroke.
+    const cardText = await page.locator(".pf-starter-title").boundingBox();
+    const [fromX, fromY] = [cardText.x + 20, cardText.y + cardText.height / 2];
+    await page.mouse.move(fromX, fromY);
     await page.mouse.down();
-    await page.mouse.move(midX + 80, midY + 50, { steps: 4 });
+    await page.mouse.move(fromX + 160, fromY + 100, { steps: 4 });
     await page.mouse.up();
     await page.getByRole("button", { name: "Export", exact: true }).first().click();
     const exportDialog = page.getByRole("dialog", { name: "Export" });

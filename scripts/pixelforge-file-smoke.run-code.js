@@ -219,7 +219,7 @@ async (page) => {
     }, [index, SIZE, ZOOM, MARGIN, cellNames.length, checker]);
 
     // `mean` is the average channel error out of 255 in one layer's cell.
-    const matches = (cell) => cell.mean <= 1 && cell.over <= 0.01;
+    const matches = (cell) => cell.mean <= 0.25 && cell.over <= 0.005;
     const reportCells = (label, report) => {
       expect(report.whole && report.ratio === 1 && report.width === SIZE * ZOOM, `${label}: canvas and export line up`, JSON.stringify({ ...report, cells: undefined }));
       report.cells.forEach((cell, n) => {
