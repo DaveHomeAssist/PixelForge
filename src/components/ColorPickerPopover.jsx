@@ -14,6 +14,10 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, Number(value) || 0));
 }
 
+function toHex(value) {
+  return formatHex(parseHex(value) || { r: 0, g: 0, b: 0 });
+}
+
 function fixedPosition(anchorRect) {
   if (!anchorRect || typeof window === "undefined") return { top: 80, left: 20 };
   if (window.innerWidth <= 640) {
@@ -61,8 +65,8 @@ export default function ColorPickerPopover({
 }) {
   const [tab, setTab] = useState("HEX");
   const [paletteName, setPaletteName] = useState("My palette");
-  const rgb = parseHex(value) || { r: 0, g: 0, b: 0 };
-  const hex = formatHex(rgb);
+  const hex = toHex(value);
+  const rgb = parseHex(hex);
   const hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
   // Gray and black have no hue of their own in a hex value. Keep the one that was
   // picked, or the hue slider would jump back to red and do nothing.
@@ -80,14 +84,15 @@ export default function ColorPickerPopover({
   const close = useCallback(() => {
     // A short hex value that was typed but not left yet still counts.
     const typed = hexDraft === null ? null : parseHex(hexDraft);
-    const last = typed ? formatHex(typed) : hex;
-    if (last !== hex) onChange?.(last);
-    if (changed || last !== hex) palettesApi?.addRecent?.(last);
+    const current = toHex(value);
+    const last = typed ? formatHex(typed) : current;
+    if (last !== current) onChange?.(last);
+    if (changed || last !== current) palettesApi?.addRecent?.(last);
     setOwn(null);
     setHexDraft(null);
     setChanged(false);
     onClose?.();
-  }, [changed, hex, hexDraft, onChange, onClose, palettesApi]);
+  }, [changed, hexDraft, onChange, onClose, palettesApi, value]);
 
   useEffect(() => {
     if (!open) return undefined;
