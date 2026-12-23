@@ -724,9 +724,9 @@ async (page) => {
     await goto("#/home");
     await page.reload({ waitUntil: "networkidle" });
     await goto("#/editor");
-    // Checked before a project opens, because opening one resets both colors.
     await palette();
-    expect(await primary() === "#ff8000", "The primary color is still primary on the next visit", await primary());
+    // A new canvas starts with the standard colors. The last ones are a click away.
+    expect(await page.getByTitle("#ff8000", { exact: true }).count() === 1, "The last color is in the recent colors on the next visit", "No #ff8000", ".pf-recent-row");
     await openPicker();
     expect(await picker.getByRole("button", { name: /^Show #/ }).count() === 2, "Saved palettes are there on the next visit", "Show is gone", ".pf-color-picker-palettes");
     await picker.getByRole("button", { name: "Delete palette Show" }).click();

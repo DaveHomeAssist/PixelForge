@@ -26,7 +26,6 @@ Nothing yet.
 - Removed the nine preview flags and the preview badge
 
 ### Fixed
-- Kept the primary and secondary colors in their own places on the next visit; they came back swapped
 - Added only the color a drag ends on to the recent colors, not every color it passes
 
 ## [Unversioned] 2026-12-23: Edit Photos in Place (roadmap 1.2)
