@@ -511,6 +511,7 @@ async (page) => {
       return count;
     };
     const stroke = [[20, 90], [380, 160], [30, 250], [390, 320]];
+    await page.getByRole("tab", { name: /^Tool/ }).click();
     for (const preset of ["Soft", "Pencil", "Spray", "Marker"]) {
       await tool("Brush");
       await page.getByRole("button", { name: `${preset} brush`, exact: true }).click();
