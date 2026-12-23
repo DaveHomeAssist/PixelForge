@@ -128,6 +128,7 @@ Each layer has **visibility**, **opacity** (0–100%), a **blend mode** (12 opti
 - **Rename** — edit the name at the top of the Layers section
 - **Lock** — prevent accidental edits
 - **Hide** — toggle visibility without deleting
+- **Effects** — right-click a layer (or press and hold on touch) for **Drop Shadow**, **Glow** and **Blur Effect**; choose the same one again to turn it off
 
 ---
 
@@ -143,7 +144,7 @@ All three paths scale the image to fit the document, center it, and add it as a 
 
 ### Export
 
-**Export** (top bar, or **File → Export**) opens the export dialog. PNG, JPG and WebP flatten all visible layers, respecting layer opacity and blend modes. SVG writes shapes as real lines (see [Export SVG](#export-svg-for-laser-live)). Options:
+**Export** (top bar, or **File → Export**) opens the export dialog. PNG, JPG and WebP flatten all visible layers and match the canvas: layer opacity, blend modes and effects (shadow, glow, blur) all come through at every scale. SVG writes shapes as real lines (see [Export SVG](#export-svg-for-laser-live)). Options:
 
 - **Format:** PNG, JPG, WebP or SVG
 - **Scale:** (not SVG) 0.5x, 1x, 2x, 3x, or a custom multiplier from 0.1x to 8x
@@ -165,7 +166,7 @@ Pick **SVG (shapes only)** as the format, then import the file in Laser Live. Re
 | Vector shapes, lines, pen paths | Exported with fill, stroke, width, layer opacity and blend mode |
 | Painted pixels, imported images | Left out: pixels have no line data. Export a PNG instead |
 | Text | Left out: PixelForge can't turn letters into outlines. Type it as a text clip in Laser Live, or export a PNG |
-| Layer effects, masks, clipping | The shapes export without them |
+| Layer effects | The shapes export without them |
 | Hidden layers | Left out |
 | Shapes outside the canvas or selected region | Left out. Shapes that cross the edge export whole |
 | White background | Never written: a laser would draw it as a box |
@@ -322,7 +323,7 @@ Discarding the recovered draft, or saving/reloading a fresh project, clears the 
 | `Ctrl/Cmd + Shift + Z` / `Ctrl/Cmd + Y` | Redo |
 | `Ctrl/Cmd + D` | Duplicate selected shape, or duplicate active layer if no shape is selected |
 | `Ctrl/Cmd + S` | Save |
-| `Ctrl/Cmd + K` | Command palette |
+| `Ctrl/Cmd + K` | Command palette: type to search, `↑` `↓` to choose, `Enter` to run |
 | `Ctrl/Cmd + C` / `X` / `V` | Copy / cut / paste (marquee selection or clipboard image) |
 | `Delete` / `Backspace` | Delete selected shape or clear marquee |
 | `Esc` | Deselect / commit floating marquee / cancel text edit |

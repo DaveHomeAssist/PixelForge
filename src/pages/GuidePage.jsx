@@ -94,9 +94,9 @@ export default function GuidePage({ navigate }) {
           <section id="tools" className="pf-guide-card" tabIndex={-1}>
             <h2><Brush size={20} /> Tools</h2>
             <div className="pf-guide-grid">
-              <div><strong>Raster</strong><span>Brush, Eraser, Bucket, Gradient, Marquee, Lasso, Magic Wand.</span></div>
+              <div><strong>Raster</strong><span>Brush, Eraser, Bucket Fill, Gradient, Marquee Select, Lasso Select, Magic Wand.</span></div>
               <div><strong>Vector</strong><span>Rectangle, Ellipse, Polygon, Star, Line, Pen Path.</span></div>
-              <div><strong>Universal</strong><span>Move, Hand, Text placement, Eyedropper, zoom, pan.</span></div>
+              <div><strong>Any layer</strong><span>Move, Hand, Eyedropper, plus Text, which places its own layer.</span></div>
             </div>
             <p>Tool/layer compatibility warnings appear when the active layer cannot accept the selected tool.</p>
           </section>
@@ -113,7 +113,7 @@ export default function GuidePage({ navigate }) {
 
           <section id="images" className="pf-guide-card" tabIndex={-1}>
             <h2><FileImage size={20} /> Working With Images</h2>
-            <p>Import images by drag and drop, clipboard paste, or the File menu. Exports flatten visible layers to PNG, JPG, or WebP with scale, quality, background, and selected-region options.</p>
+            <p>Import images by drag and drop, clipboard paste, or the File menu. Exports flatten visible layers to PNG, JPG, or WebP with scale, quality, background, and selected-region options. The file matches the canvas, layer effects and blend modes included.</p>
             <p><strong>SVG</strong> exports shapes, lines, and pen paths as real vector lines with their colors, ready for Laser Live or any vector app. Painted pixels and text have no line data, so the export dialog lists those layers as left out. Use PNG for them.</p>
           </section>
 

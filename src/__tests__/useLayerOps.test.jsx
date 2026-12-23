@@ -128,6 +128,28 @@ describe("useLayerOps", () => {
     expect(args.docRef.current.layers[textLayer.id].text).toBeUndefined();
   });
 
+  it("bakes the upper layer's effect in when merging down", () => {
+    const raster = (id, extra = {}) => ({
+      id, name: id, type: "raster", visible: true, opacity: 1, blend: "source-over", ox: 0, oy: 0,
+      canvas: Object.assign(document.createElement("canvas"), { width: 4, height: 4 }), ...extra,
+    });
+    const lower = raster("lower", { ox: 2, oy: 1 });
+    const upper = raster("upper", { effect: "shadow", blend: "multiply", opacity: 0.5, ox: 5, oy: 5 });
+    const ctx = lower.canvas.getContext("2d");
+    const drawn = [];
+    const moved = vi.spyOn(ctx, "translate");
+    ctx.drawImage = () => drawn.push({ blur: ctx.shadowBlur, blend: ctx.globalCompositeOperation, alpha: ctx.globalAlpha });
+    const args = makeArgs({ activeId: "upper" });
+    args.docRef.current = { layers: { lower, upper }, order: ["lower", "upper"] };
+
+    const { result } = renderHook(() => useLayerOps(args));
+    act(() => result.current.mergeLayerDown("upper"));
+
+    expect(drawn).toEqual([{ blur: 18, blend: "multiply", alpha: 0.5 }]);
+    expect(moved).toHaveBeenCalledWith(3, 4);
+    expect(args.docRef.current.order).toEqual(["lower"]);
+  });
+
   it("does not rasterize locked layers", () => {
     const vectorLayer = {
       id: "vector-locked",

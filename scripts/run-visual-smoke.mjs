@@ -10,6 +10,8 @@ const port = 4173;
 const url = `http://127.0.0.1:${port}/PixelForge/`;
 const screenshotDir = path.join(repoRoot, "artifacts", "smoke-visual");
 const session = `pfvisual-${process.pid}`;
+// Layout first, then the slower pass that opens, saves, imports and exports files.
+const scripts = ["pixelforge-visual-smoke.run-code.js", "pixelforge-file-smoke.run-code.js"];
 const marker = "PIXELFORGE_VISUAL_RESULT ";
 
 function run(command, args, options = {}) {
@@ -112,25 +114,29 @@ async function main() {
     console.log(`[visual-smoke] Waiting for preview server at ${url} ...`);
     await waitForServer();
 
-    const codePath = path.join(__dirname, "pixelforge-visual-smoke.run-code.js");
     console.log("[visual-smoke] Opening Playwright session...");
     await run("npx", ["--yes", "--package", "@playwright/cli", "playwright-cli", "-s", session, "open", url], { capture: true });
     await new Promise(resolve => setTimeout(resolve, 2000));
 
-    console.log("[visual-smoke] Executing visual run-code script...");
-    const execution = await run(
-      "npx",
-      ["--yes", "--package", "@playwright/cli", "playwright-cli", "-s", session, "run-code", "--filename", codePath],
-      {
-        capture: true,
-        env: {
-          PIXELFORGE_SMOKE_URL: url,
-          PIXELFORGE_VISUAL_SCREENSHOT_DIR: path.relative(repoRoot, screenshotDir),
+    const result = { checks: [], failures: [], scripts: {} };
+    for (const script of scripts) {
+      console.log(`[visual-smoke] Executing ${script}...`);
+      const execution = await run(
+        "npx",
+        ["--yes", "--package", "@playwright/cli", "playwright-cli", "-s", session, "run-code", "--filename", path.join(__dirname, script)],
+        {
+          capture: true,
+          env: {
+            PIXELFORGE_SMOKE_URL: url,
+            PIXELFORGE_VISUAL_SCREENSHOT_DIR: path.relative(repoRoot, screenshotDir),
+          },
         },
-      },
-    );
-
-    const result = parseVisualResult(execution.stdout);
+      );
+      const { checks, failures, ...details } = parseVisualResult(execution.stdout);
+      result.checks.push(...checks);
+      result.failures.push(...failures);
+      result.scripts[script] = details;
+    }
     const reportPath = path.join(screenshotDir, "report.json");
     await mkdir(path.dirname(reportPath), { recursive: true });
     await writeFile(reportPath, `${JSON.stringify(result, null, 2)}\n`, "utf8");

@@ -64,4 +64,54 @@ describe("starter card", () => {
     fireEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(document.querySelector(".pf-starter")).toBeNull();
   });
+
+  const undoSteps = () => document.querySelector("#pf-panel-tab-history .pf-tab-meta")?.textContent || null;
+  const press = async (target) => {
+    await act(async () => {
+      fireEvent.pointerDown(target, { pointerId: 1, button: 0, clientX: 40, clientY: 40 });
+      fireEvent.pointerUp(target, { pointerId: 1, button: 0, clientX: 40, clientY: 40 });
+      fireEvent.click(target);
+    });
+  };
+
+  it.each([
+    [false, "Start Painting"], [false, "Add Shape"], [false, "Hide Starter Tips"],
+    [true, "Got it"], [true, "Hide Starter Tips"],
+  ])("paints nothing when a card button is pressed (compact %s, %s)", async (compact, label) => {
+    mockCompact(compact);
+    await act(async () => {
+      render(<PixelForge />);
+    });
+    const card = document.querySelector(".pf-starter-card");
+    const button = [...card.querySelectorAll("button")].find(item => item.textContent.startsWith(label));
+    await press(button);
+    expect(document.querySelector(".pf-starter")).toBeNull();
+    expect(undoSteps()).toBeNull();
+  });
+
+  it("still paints on the first press on the canvas itself", async () => {
+    mockCompact(false);
+    await act(async () => {
+      render(<PixelForge />);
+    });
+    await press(document.querySelector(".pf-viewport canvas"));
+    expect(undoSteps()).toBe("1/0");
+  });
+
+  it("lets a finger tap reach the card's buttons", async () => {
+    mockCompact(true);
+    await act(async () => {
+      render(<PixelForge />);
+    });
+    const touches = [{ identifier: 1, clientX: 40, clientY: 40 }];
+    const tap = (target) => {
+      const event = new Event("touchstart", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "touches", { value: touches });
+      target.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    // A cancelled touch never becomes a click.
+    expect(tap(screen.getByRole("button", { name: "Got it" }))).toBe(false);
+    expect(tap(document.querySelector(".pf-viewport canvas"))).toBe(true);
+  });
 });

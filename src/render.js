@@ -1,6 +1,7 @@
+import { composeDocument, needsOwnSurface } from "./compose.js";
 import { CHECKER } from "./constants.js";
 import { drawShape, getShapeBounds, getShapeHandles } from "./shapes.js";
-import { drawText, drawTextSelection } from "./text.js";
+import { drawTextSelection } from "./text.js";
 import { makeCanvas } from "./utils.js";
 
 function getCachedCanvas(cache, key, width, height, paint) {
@@ -11,6 +12,14 @@ function getCachedCanvas(cache, key, width, height, paint) {
   paint(ctx, width, height);
   cache[key] = { canvas, width, height };
   return canvas;
+}
+
+function getComposeSurface(cache, width, height) {
+  const surface = cache.compose || document.createElement("canvas");
+  if (surface.width !== width) surface.width = width;
+  if (surface.height !== height) surface.height = height;
+  cache.compose = surface;
+  return surface;
 }
 
 export function drawShapeSelection(ctx, layer, shape, zoom) {
@@ -115,35 +124,25 @@ export function renderEditor({
     ctx.restore();
   }
 
-  for (const id of editorDoc.order) {
-    const layer = editorDoc.layers[id];
-    if (!layer || !layer.visible) continue;
+  const composeOptions = { docW, docH, scale: zoom * dpr, selectionMask };
+  if (needsOwnSurface(editorDoc)) {
+    // Blend the layers with each other first, then lay the result over the
+    // checkerboard, which is only there to show transparency.
+    const surface = getComposeSurface(renderCache, canvas.width, canvas.height);
+    const surfaceCtx = surface.getContext("2d");
+    surfaceCtx.save();
+    surfaceCtx.clearRect(0, 0, surface.width, surface.height);
+    surfaceCtx.scale(dpr, dpr);
+    surfaceCtx.translate(pan.x, pan.y);
+    surfaceCtx.scale(zoom, zoom);
+    composeDocument(surfaceCtx, editorDoc, composeOptions);
+    surfaceCtx.restore();
     ctx.save();
-    ctx.globalAlpha = layer.opacity;
-    ctx.globalCompositeOperation = layer.clipToBelow ? "source-atop" : layer.blend;
-    if (layer.effect === "shadow") {
-      ctx.shadowColor = "rgba(17, 24, 39, 0.35)";
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetX = 8;
-      ctx.shadowOffsetY = 10;
-    } else if (layer.effect === "glow") {
-      ctx.shadowColor = "rgba(42, 111, 151, 0.5)";
-      ctx.shadowBlur = 18;
-    } else if (layer.effect === "blur") {
-      ctx.filter = "blur(3px)";
-    }
-    ctx.translate(layer.ox, layer.oy);
-    if (layer.maskEnabled) {
-      const mw = layer.canvas?.width || docW;
-      const mh = layer.canvas?.height || docH;
-      ctx.beginPath();
-      ctx.rect(mw * 0.05, mh * 0.05, mw * 0.9, mh * 0.9);
-      ctx.clip();
-    }
-    if (layer.type === "raster") ctx.drawImage(layer.canvas, 0, 0);
-    else if (layer.type === "text") drawText(ctx, layer);
-    else layer.shapes.forEach(shape => drawShape(ctx, shape));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(surface, 0, 0);
     ctx.restore();
+  } else {
+    composeDocument(ctx, editorDoc, composeOptions);
   }
 
   if (previewShape) {
@@ -170,16 +169,6 @@ export function renderEditor({
       const ox = maskLayer.ox || 0;
       const oy = maskLayer.oy || 0;
       const { rect, floating } = selectionMask;
-      // Floating preview
-      if (floating) {
-        const floatCanvas = makeCanvas(rect.w, rect.h);
-        floatCanvas.getContext("2d").putImageData(floating.imageData, 0, 0);
-        ctx.save();
-        ctx.translate(ox, oy);
-        ctx.globalAlpha = maskLayer.opacity ?? 1;
-        ctx.drawImage(floatCanvas, rect.x + floating.ox, rect.y + floating.oy);
-        ctx.restore();
-      }
       // Marching ants
       ctx.save();
       ctx.translate(ox, oy);

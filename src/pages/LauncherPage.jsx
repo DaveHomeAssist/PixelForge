@@ -3,6 +3,7 @@ import {
   ArrowUpRight, Badge, BookOpen, Clock3, FileText, Home, Layers,
   Palette, Play, Plus,
 } from "lucide-react";
+import { version } from "../../package.json";
 import { ROUTES, routeHref } from "../routes.js";
 import { writeLaunchIntent } from "../launchIntent.js";
 import useFocusTrap from "../hooks/useFocusTrap.js";
@@ -121,7 +122,7 @@ export default function LauncherPage({ navigate, initialView = "home", recentFil
           <span className="pf-brand-mark">P</span>
           <span>
             <strong>PixelForge</strong>
-            <small>v3.2 studio</small>
+            <small>v{version}</small>
           </span>
         </button>
         <nav className="pf-launch-nav">

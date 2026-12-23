@@ -23,6 +23,11 @@ function hexToRgba(hex) {
   ];
 }
 
+// True for presses on a card that floats over the canvas, like the starter tips.
+export function isOverlayPress(event) {
+  return !!event.target?.closest?.(".pf-starter-card");
+}
+
 export default function useCanvasInteractions({
   cvRef,
   vpRef,
@@ -703,6 +708,8 @@ export default function useCanvasInteractions({
     const isStylus = (touch) => touch?.touchType === "stylus";
 
     const start = (event) => {
+      // Cancelling the touch would also cancel the tap on the card's buttons.
+      if (isOverlayPress(event)) return;
       // Apple Pencil (and other styluses) also drive the pointer-event path with
       // pointerType "pen", where they draw. Ignore their touch-event mirror here
       // so a Pencil stroke isn't hijacked into a pan.

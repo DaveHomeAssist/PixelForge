@@ -38,11 +38,19 @@ describe("site shell regressions", () => {
     expect(last).toMatch(/background:\s*#101215/);
   });
 
-  it("locks the desktop editor to one screen and lets the tool rail scroll inside", () => {
+  it("locks the editor to one screen at every width and lets the tool rail scroll inside", () => {
     const css = read("src/PixelForge.css");
-    const blocks = [...css.matchAll(/@media \(min-width: 921px\) \{([\s\S]*?)\n\}/g)].map(m => m[1]);
-    const lock = blocks.find(block => /\.pf \{[^}]*height:\s*100dvh/.test(block)) || "";
+    // Outside any media query, so phones and tablets are locked too.
+    const lock = [...css.matchAll(/\n\.pf \{([^}]*)\}/g)].map(m => m[1]).at(-1) || "";
+    expect(lock).toMatch(/height:\s*100dvh/);
     expect(lock).toMatch(/overflow:\s*hidden/);
-    expect(lock).toMatch(/\.pf-toolbar \{[^}]*overflow-y:\s*auto/);
+    const desktop = [...css.matchAll(/@media \(min-width: 921px\) \{([\s\S]*?)\n\}/g)].map(m => m[1]).join("\n");
+    expect(desktop).toMatch(/\.pf-toolbar \{[^}]*overflow-y:\s*auto/);
+  });
+
+  it("locks every page route to one screen", () => {
+    const css = read("src/AppPages.css");
+    expect(css).toMatch(/body:has\(\.pf-page\) \{[^}]*height:\s*100dvh;[^}]*overflow:\s*hidden/);
+    expect(css.match(/\n?\.pf-page \{([\s\S]*?)\n\}/)?.[1]).toMatch(/overflow-y:\s*auto/);
   });
 });

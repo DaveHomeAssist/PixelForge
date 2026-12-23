@@ -8,8 +8,7 @@ import {
   clamp, makeCanvas, mergePrefs,
   normalizeHexColor, pushRecentPreset, getAnchorOffset,
 } from "../utils.js";
-import { drawShape } from "../shapes.js";
-import { drawText } from "../text.js";
+import { renderDocumentImage } from "../compose.js";
 import { buildSvgExport } from "../svgExport.js";
 import {
   createDefaultDocument, buildProjectPayload, hydrateProject, hydrateDraftPayload,
@@ -511,36 +510,27 @@ export default function useDocumentController({
       return;
     }
     const scale = Math.max(0.1, Number(options.scale) || 1);
-    const region = options.region || { x: 0, y: 0, w: docW, h: docH };
-    const exportCanvas = makeCanvas(Math.max(1, Math.round(region.w * scale)), Math.max(1, Math.round(region.h * scale)));
-    const ctx = exportCanvas.getContext("2d");
-    ctx.scale(scale, scale);
-    ctx.translate(-region.x, -region.y);
-    if (options.includeBackground !== false) {
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(region.x, region.y, region.w, region.h);
-    }
-    const editorDoc = docRef.current;
-    for (const id of editorDoc.order) {
-      const layer = editorDoc.layers[id];
-      if (!layer?.visible) continue;
-      ctx.save();
-      ctx.globalAlpha = layer.opacity;
-      ctx.globalCompositeOperation = layer.blend;
-      ctx.translate(layer.ox, layer.oy);
-      if (layer.type === "raster") ctx.drawImage(layer.canvas, 0, 0);
-      else if (layer.type === "text") drawText(ctx, layer);
-      else layer.shapes.forEach(shape => drawShape(ctx, shape));
-      ctx.restore();
-    }
+    const exportCanvas = renderDocumentImage(docRef.current, {
+      docW,
+      docH,
+      region: options.region,
+      scale,
+      background: options.includeBackground !== false ? "#ffffff" : null,
+      selectionMask: options.selectionMask,
+    });
     const format = options.format || "png";
     const mime = format === "jpg" ? "image/jpeg" : format === "webp" ? "image/webp" : "image/png";
     const finish = (blob) => {
-      if (blob) downloadBlob(blob, `${options.filename || "pixelforge-export"}.${format}`);
+      if (!blob) {
+        triggerFeedback("export", "error");
+        flash("Export failed. The image may be too large for this browser; try a smaller scale.", "error", 3600);
+        return;
+      }
+      downloadBlob(blob, `${options.filename || "pixelforge-export"}.${format}`);
+      triggerFeedback("export", "success");
+      flash(`Exported ${format.toUpperCase()}`, "success");
     };
     exportCanvas.toBlob(finish, mime, options.quality ?? 0.92);
-    triggerFeedback("export", "success");
-    flash(`Exported ${format.toUpperCase()}`, "success");
   }, [docH, docRef, docW, flash, getSvgExport, triggerFeedback]);
 
   const canUseFileSave = supportsFileSave();
