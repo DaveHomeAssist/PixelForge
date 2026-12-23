@@ -724,7 +724,7 @@ async (page) => {
     await goto("#/home");
     await page.reload({ waitUntil: "networkidle" });
     await goto("#/editor");
-    await openCopy(detailed);
+    // Checked before a project opens, because opening one resets both colors.
     await palette();
     expect(await primary() === "#ff8000", "The primary color is still primary on the next visit", await primary());
     await openPicker();
