@@ -14,6 +14,8 @@ async (page) => {
   };
 
   page.on("dialog", dialog => dialog.accept().catch(() => {}));
+  // An error thrown inside the app fails the run, even when no check notices.
+  page.on("pageerror", error => result.failures.push({ viewport: area, check: "page error", message: String(error?.stack || error).slice(0, 600) }));
 
   // Downloads are read from the page itself: every file the app hands to the
   // browser goes through URL.createObjectURL as a Blob.
@@ -484,7 +486,25 @@ async (page) => {
     }, [a, b, mask]);
     const shot = () => exportAs({ scale: "1", background: false });
 
-    await openCopy(photo);
+    // The photo is a smooth blend, which a blur leaves as it is. Squares give it detail.
+    const detailed = { ...photo, layers: [{ ...photo.layers[0], data: await page.evaluate(async ([url, size]) => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(image, 0, 0);
+      for (let y = 0; y < size; y += 8) {
+        for (let x = 0; x < size; x += 8) {
+          ctx.fillStyle = (x + y) % 16 ? "rgba(0, 0, 0, 0.3)" : "rgba(255, 255, 255, 0.3)";
+          ctx.fillRect(x, y, 8, 8);
+        }
+      }
+      return canvas.toDataURL();
+    }, [photo.layers[0].data, SIZE]) }] };
+    await openCopy(detailed);
     const whole = await shot();
     // Cutting the lasso out shows which pixels the app selected.
     await lasso();
@@ -522,6 +542,10 @@ async (page) => {
     await tool("Bucket Fill");
     await page.getByLabel("Bucket tolerance").fill("255");
     const bucket = await staysInside("Bucket Fill", () => drag([[200, 160]]), 10000);
+    result.measurements.bucket = await page.evaluate(([x, y]) => {
+      const at = document.elementFromPoint(x, y);
+      return { hit: at?.outerHTML.slice(0, 200), toast: document.querySelector(".pf-toast")?.textContent, tool: document.querySelector('.pf-tbtn[aria-pressed="true"]')?.title };
+    }, [origin.x + 200 * ZOOM, origin.y + 160 * ZOOM]);
     expect(bucket.inside > cut.selected * 0.98, "Bucket Fill reaches the whole lasso", JSON.stringify(bucket));
     await tool("Gradient");
     await staysInside("Gradient", () => drag([[20, 20], [380, 380]]), 10000);
@@ -611,7 +635,7 @@ async (page) => {
 
     area = "shape a selection";
     const count = async (check) => {
-      await openCopy(photo);
+      await openCopy(detailed);
       await lasso();
       await check();
       await menu("Image", "Invert");
@@ -637,7 +661,7 @@ async (page) => {
     await page.screenshot({ path: `${screenshotRoot}/feathered-selection.png` });
 
     area = "outside a selection";
-    await openCopy(photo);
+    await openCopy(detailed);
     await lasso();
     const steps = () => page.locator("#pf-panel-tab-history .pf-tab-meta").allInnerTexts();
     const stepsBefore = JSON.stringify(await steps());
