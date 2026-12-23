@@ -55,6 +55,7 @@ function makeArgs(overrides = {}) {
       setDocH: vi.fn(),
       setActiveId: vi.fn(),
       setSelectedShape: vi.fn(),
+      setSelectionMask: vi.fn(),
       setResizeForm: vi.fn(),
       setTool: vi.fn(),
       setBrushSize: vi.fn(),
@@ -172,6 +173,29 @@ describe("useDocumentController", () => {
     expect(args.recoveryApi.clearRecoveryDraft).toHaveBeenCalled();
     expect(args.feedbackApi.triggerFeedback).toHaveBeenCalledWith("save", "success");
     expect(args.feedbackApi.flash).toHaveBeenCalledWith("Project saved", "success", 2000);
+  });
+
+  it("saves lifted selection pixels as part of their layer", async () => {
+    saveProjectPayload.mockResolvedValue({ handle: null, mode: "download" });
+    const layer = makeRasterLayer({ pixels: [0, 0, 0, 0, 0, 0, 0, 0] });
+    const args = makeArgs();
+    args.docRef.current = { layers: { "layer-1": layer }, order: ["layer-1"] };
+    args.selectionRef = { current: {
+      layerId: "layer-1", rect: { x: 0, y: 0, w: 1, h: 1 },
+      floating: { imageData: makeImageData([255, 0, 0, 255], 1, 1), ox: 1, oy: 0 },
+    } };
+    const drawn = vi.spyOn(CanvasRenderingContext2D.prototype, "drawImage").mockImplementation(() => {});
+    const { result } = renderHook(() => useDocumentController(args));
+
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    const written = buildProjectPayload.mock.calls.at(-1)[0].layers["layer-1"];
+    expect(written.canvas).not.toBe(layer.canvas);
+    expect(drawn.mock.calls.map(([, x, y]) => [x, y])).toEqual([[0, 0], [1, 0]]);
+    expect(args.selectionRef.current.floating).toBeTruthy();
+    drawn.mockRestore();
   });
 
   it("rejects invalid new document background colors before mutating state", () => {

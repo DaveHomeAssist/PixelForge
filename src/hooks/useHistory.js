@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { HISTORY_LIMIT } from "../constants.js";
 import { captureLayerSnapshot, restoreLayerSnapshot } from "../serialization.js";
+import { commitFloat, selectionRect } from "../marquee.js";
 
 export default function useHistory({
   docRef,
@@ -15,6 +16,8 @@ export default function useHistory({
   setResizeForm,
   syncEditor,
   markDirty,
+  selectionRef,
+  setSelectionMask,
 }) {
   const undoStack = useRef([]);
   const redoStack = useRef([]);
@@ -26,7 +29,7 @@ export default function useHistory({
     setRedoN(redoStack.current.length);
   }, []);
 
-  const capturePatchSnapshot = useCallback((layerIds, includeMeta = false, meta = {}) => {
+  const readPatchSnapshot = useCallback((layerIds, includeMeta = false, meta = {}) => {
     const ids = Array.isArray(layerIds) ? layerIds.filter(Boolean) : [];
     return {
       mode: "patch",
@@ -36,7 +39,39 @@ export default function useHistory({
     };
   }, [activeId, docRef, selectedShape]);
 
+  const pushHistory = useCallback((before, after) => {
+    undoStack.current.push({ before, after });
+    if (undoStack.current.length > HISTORY_LIMIT) undoStack.current.shift();
+    redoStack.current = [];
+    syncUndo();
+    markDirty();
+  }, [markDirty, syncUndo]);
+
+  // Moving a selection lifts its pixels out of the layer until they are dropped.
+  // This drops them as one undo step that starts from before the lift. Every
+  // snapshot goes through it first, so no other edit can record the gap.
+  const settleFloating = useCallback(() => {
+    const selection = selectionRef?.current;
+    if (!selection?.floating) return false;
+    const layer = docRef.current.layers[selection.layerId];
+    if (!layer?.canvas) {
+      setSelectionMask(null);
+      return false;
+    }
+    setSelectionMask({ ...selection, rect: selectionRect(selection), floating: null });
+    commitFloat(layer, selection.rect, selection.floating);
+    pushHistory(selection.floating.before, readPatchSnapshot([layer.id], true));
+    syncEditor();
+    return true;
+  }, [docRef, pushHistory, readPatchSnapshot, selectionRef, setSelectionMask, syncEditor]);
+
+  const capturePatchSnapshot = useCallback((...args) => {
+    settleFloating();
+    return readPatchSnapshot(...args);
+  }, [readPatchSnapshot, settleFloating]);
+
   const captureFullSnapshot = useCallback((meta = {}) => {
+    settleFloating();
     const d = docRef.current;
     return {
       mode: "replace",
@@ -47,7 +82,7 @@ export default function useHistory({
       order: [...d.order],
       layers: d.order.map(id => captureLayerSnapshot(d.layers[id])).filter(Boolean),
     };
-  }, [activeId, docH, docRef, docW, selectedShape]);
+  }, [activeId, docH, docRef, docW, selectedShape, settleFloating]);
 
   const applySnapshot = useCallback((snapshot) => {
     if (!snapshot) return;
@@ -93,14 +128,6 @@ export default function useHistory({
     syncEditor();
   }, [docH, docRef, docW, setActiveId, setDocH, setDocW, setResizeForm, setSelectedShape, syncEditor]);
 
-  const pushHistory = useCallback((before, after) => {
-    undoStack.current.push({ before, after });
-    if (undoStack.current.length > HISTORY_LIMIT) undoStack.current.shift();
-    redoStack.current = [];
-    syncUndo();
-    markDirty();
-  }, [markDirty, syncUndo]);
-
   const withFullHistory = useCallback((mutate) => {
     const before = captureFullSnapshot();
     const meta = mutate() || {};
@@ -116,16 +143,21 @@ export default function useHistory({
   }, [capturePatchSnapshot, pushHistory, syncEditor]);
 
   const doUndo = useCallback(() => {
+    // Undo in the middle of a move takes back the move and keeps the selection.
+    const moving = selectionRef?.current;
+    const dropped = settleFloating();
     if (!undoStack.current.length) return false;
     const entry = undoStack.current.pop();
     redoStack.current.push(entry);
     applySnapshot(entry.before);
+    if (dropped) setSelectionMask({ ...moving, floating: null });
     syncUndo();
     markDirty();
     return true;
-  }, [applySnapshot, markDirty, syncUndo]);
+  }, [applySnapshot, markDirty, selectionRef, setSelectionMask, settleFloating, syncUndo]);
 
   const doRedo = useCallback(() => {
+    settleFloating();
     if (!redoStack.current.length) return false;
     const entry = redoStack.current.pop();
     undoStack.current.push(entry);
@@ -133,7 +165,7 @@ export default function useHistory({
     syncUndo();
     markDirty();
     return true;
-  }, [applySnapshot, markDirty, syncUndo]);
+  }, [applySnapshot, markDirty, settleFloating, syncUndo]);
 
   const clearHistory = useCallback(() => {
     undoStack.current = [];
@@ -150,6 +182,7 @@ export default function useHistory({
     pushHistory,
     withFullHistory,
     commitPatchHistory,
+    settleFloating,
     doUndo,
     doRedo,
     clearHistory,
