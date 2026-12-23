@@ -108,23 +108,23 @@ Found on Dec 23 while writing [ROADMAP.md](ROADMAP.md). They belong to its Relea
 
 ## Phase C: Editing and file proof (Week 2, Dec 29 to Jan 5)
 
-- [ ] **Q-006**: Keep brush and eraser strokes inside the active selection
-  - `status:` `claimed`
+- [x] **Q-006**: Keep brush and eraser strokes inside the active selection
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
   - `claimed_at:` `2026-12-23T05:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/edit-in-place-1223`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#106](https://github.com/DaveHomeAssist/PixelForge/pull/106)
   - `done_when:` With a marquee, lasso or wand selection active, painting and erasing change only pixels inside it (including non rectangular masks), painting with no selection is unchanged, one undo restores the whole stroke, the user gets clear feedback when a stroke falls outside, and tests cover each case.
-  - `notes:` P1. Next item on the Notion roadmap (selection bounded editing). Checked Dec 22 by reading the code: the brush and eraser path in [src/hooks/useCanvasInteractions.js](src/hooks/useCanvasInteractions.js) does not read `selectionMask`.
+  - `notes:` P1. Next item on the Notion roadmap (selection bounded editing). Checked Dec 22 by reading the code: the brush and eraser path in [src/hooks/useCanvasInteractions.js](src/hooks/useCanvasInteractions.js) does not read `selectionMask`. Done Dec 23: every brush preset and the eraser stay inside a lasso with zero changed pixels outside, checked in a browser in CI. One undo restores the stroke, and a stroke that misses the selection shows a message and adds no undo step. Checked live on db2c443.
 
-- [ ] **Q-007**: Keep bucket and gradient fills inside the active selection
-  - `status:` `claimed`
+- [x] **Q-007**: Keep bucket and gradient fills inside the active selection
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
   - `claimed_at:` `2026-12-23T05:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/edit-in-place-1223`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#106](https://github.com/DaveHomeAssist/PixelForge/pull/106)
   - `done_when:` Bucket and gradient change only pixels inside the active selection, share the mask helper from Q-006, undo in one step, and have tests. The guide text in both guides says which tools respect a selection.
-  - `notes:` P2. Depends on Q-006. Same roadmap item, split so the first half can ship alone. Adjustments and filters stay out until Q-013 is decided.
+  - `notes:` P2. Depends on Q-006. Same roadmap item, split so the first half can ship alone. Adjustments and filters stay out until Q-013 is decided. Done Dec 23: bucket and gradient change zero pixels outside a lasso and undo in one step. Both guides say which tools respect a selection. Two bugs found on the way are fixed: the bucket could freeze the page when the fill color was close to the color it replaced, and the starter tips came back over the canvas after an undo and took the next press.
 
 - [x] **Q-008**: Prove the file workflows with fixtures
   - `status:` `done`
@@ -144,45 +144,45 @@ Found on Dec 23 while writing [ROADMAP.md](ROADMAP.md). They belong to its Relea
   - `done_when:` Move a selection, then save or let autosave run before dropping it: the saved file and the draft hold the moved pixels, undo still works, and tests cover both.
   - `notes:` P1. Found Dec 23 by reading the code. `nudgeMarquee` in [src/PixelForge.jsx](src/PixelForge.jsx) lifts the pixels out of the layer until they are dropped, and Save and autosave read only the layers. Exports already include them. Done Dec 23: reproduced on the live site first. The recovered draft had a clear gap where the moved pixels were, and undo brought back the same gap. Save and autosave now write the pixels where they are on screen, and undo restores the original during and after a move. Covered by `src/__tests__/floatingSelection.test.jsx` and ten browser checks in `scripts/pixelforge-file-smoke.run-code.js`. Repeated live on e4abc7a: the draft recovered whole and undo restored the original.
 
-- [ ] **Q-021**: Make the Gaussian Blur strength slider work
-  - `status:` `claimed`
+- [x] **Q-021**: Make the Gaussian Blur strength slider work
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
   - `claimed_at:` `2026-12-23T05:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/edit-in-place-1223`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#106](https://github.com/DaveHomeAssist/PixelForge/pull/106)
   - `done_when:` Moving the slider changes the preview and the result, 0 leaves the image unchanged, a higher value blurs more, the worker and main thread paths agree, and tests cover all of it.
-  - `notes:` P2. `blurImageData` in [src/imageEffectsCore.js](src/imageEffectsCore.js) takes no amount, so the slider is ignored. It is hidden on the live site today, so finish it before Q-013 releases the adjustments.
+  - `notes:` P2. `blurImageData` in [src/imageEffectsCore.js](src/imageEffectsCore.js) takes no amount, so the slider is ignored. It is hidden on the live site today, so finish it before Q-013 releases the adjustments. Done Dec 23: the slider changes the preview and the result, 0 leaves the picture unchanged, and the limit is 50 pixels. The worker and the main thread share one table of effects. The dialog opens from the command palette today; the menu entry waits on Q-013.
 
 ## Phase C2: Edit photos in place (added Dec 23)
 
 The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-021.
 
-- [ ] **Q-023**: Keep adjustments and filters inside the active selection
-  - `status:` `claimed`
+- [x] **Q-023**: Keep adjustments and filters inside the active selection
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
   - `claimed_at:` `2026-12-23T05:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/edit-in-place-1223`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#106](https://github.com/DaveHomeAssist/PixelForge/pull/106)
   - `done_when:` With a marquee, lasso or wand selection active, every adjustment and filter changes only pixels inside it, in the preview and in the result, undoes in one step, and a browser check proves zero changed pixels outside a lasso.
-  - `notes:` P2. Shares the mask helper from Q-006.
+  - `notes:` P2. Shares the mask helper from Q-006. Done Dec 23: every adjustment and filter, from the menus and the command palette, changes zero pixels outside a lasso and undoes in one step. CI repeats each one in a browser.
 
-- [ ] **Q-024**: Invert, feather, expand and contract a selection
-  - `status:` `claimed`
+- [x] **Q-024**: Invert, feather, expand and contract a selection
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
   - `claimed_at:` `2026-12-23T05:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/edit-in-place-1223`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#106](https://github.com/DaveHomeAssist/PixelForge/pull/106)
   - `done_when:` All four are in the Edit menu and the command palette, the outline on the canvas follows the real shape, a feathered edge blends paint, fills and adjustments, and tests cover each one.
-  - `notes:` P2. Masks become 0 to 255 coverage instead of on or off, which feather needs.
+  - `notes:` P2. Masks become 0 to 255 coverage instead of on or off, which feather needs. Done Dec 23: all four are in the Edit menu, the canvas menu and the command palette, and the outline follows the real shape. Feather checked live on db2c443.
 
-- [ ] **Q-025**: Add Levels and Curves with live preview
-  - `status:` `claimed`
+- [x] **Q-025**: Add Levels and Curves with live preview
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
   - `claimed_at:` `2026-12-23T05:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/edit-in-place-1223`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#106](https://github.com/DaveHomeAssist/PixelForge/pull/106)
   - `done_when:` Both open from the Image menu and the command palette, work on RGB or one channel, preview live, stay inside the selection, undo in one step, and work from the keyboard.
-  - `notes:` P2. New features, so they ship without a flag. The three hidden Tier 2 features stay with Q-013.
+  - `notes:` P2. New features, so they ship without a flag. The three hidden Tier 2 features stay with Q-013. Done Dec 23: both preview live, work on all channels or one, stay inside the selection and undo in one step. Dialogs fit at 390 x 844 and 844 x 390. Checked live on db2c443.
 
 ## Phase D: AI settings and guides (Week 2, Dec 29 to Jan 5)
 
@@ -268,4 +268,4 @@ The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-
 - **Priority conflict:** [#96](https://github.com/DaveHomeAssist/PixelForge/issues/96) is P3 in the audit and P1 here. The reason is in Q-002.
 - **needs Dave:** Tier 2 flags (Q-013), SDK major bump (Q-014), a real AI run (Q-015), cleanup deletions (Q-016).
 - **Left in the backlogs, outside this window:** resizable panels, custom brush bristles, the Photoshop, GIMP and Canva comparison (held until the roadmap gaps close), the rest of the July editor redesign spec, and the inline style cleanup from the May 4 UI audit.
-- Notion writes stay paused (Dec 20 hold).
+- Notion writes stay paused (Dec 20 hold), except the release records Dave asked for on Dec 23.
