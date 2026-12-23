@@ -12,7 +12,7 @@ Nothing yet.
 
 ## [Unversioned] 2026-12-23: Adjustments menu and color picker
 
-[PR 107](https://github.com/DaveHomeAssist/PixelForge/pull/107)
+[PR 107](https://github.com/DaveHomeAssist/PixelForge/pull/107), [PR 108](https://github.com/DaveHomeAssist/PixelForge/pull/108), [PR 109](https://github.com/DaveHomeAssist/PixelForge/pull/109)
 
 ### Added
 - Added Brightness, Contrast, Hue, Saturation, Lightness, Threshold, Posterize, Gaussian Blur, Motion Blur, Noise, Invert, Grayscale, Sepia and Sharpen to the Image menu
@@ -27,6 +27,7 @@ Nothing yet.
 
 ### Fixed
 - Added only the color a drag ends on to the recent colors, not every color it passes
+- Updated a shape's size, position and color fields after an undo or redo; they kept the undone values
 
 ## [Unversioned] 2026-12-23: Edit Photos in Place (roadmap 1.2)
 

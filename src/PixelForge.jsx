@@ -693,7 +693,8 @@ export default function PixelForge() {
     const record = findShapeRecord();
     setSelectionDraft(shapeToDraft(record?.shape));
     setSelectedShapeType(record?.shape?.type || null);
-  }, [findShapeRecord, selectedShape, shapeToDraft]);
+    // Undo and redo change the shape behind these fields, so they read it again.
+  }, [findShapeRecord, redoN, selectedShape, shapeToDraft, undoN]);
   useEffect(() => {
     const current = layers.find(layer => layer.id === activeId);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- seeds the opacity-slider draft from active-layer opacity. Phase 2 refactor target.
