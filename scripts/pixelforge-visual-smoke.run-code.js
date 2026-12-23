@@ -131,6 +131,32 @@ async (page) => {
       }
     }
 
+    // Every onboarding step fits one screen, not just the first.
+    for (const viewport of [...viewports, { width: 1200, height: 800 }]) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto(urlFor("#/home"), { waitUntil: "networkidle" });
+      await page.goto(urlFor("#/onboarding"), { waitUntil: "networkidle" });
+      for (const [step, button] of ["Get started", "Continue", "Continue", "Start creating", null].entries()) {
+        const label = `onboarding ${viewport.width}x${viewport.height} step ${step + 1}`;
+        const stepShot = `${screenshotRoot}/onboarding-${viewport.width}x${viewport.height}-${step + 1}.png`;
+        await page.screenshot({ path: stepShot });
+        const extra = await page.evaluate(() => {
+          const root = document.querySelector(".pf-onboarding");
+          return { page: document.documentElement.scrollHeight - window.innerHeight, root: root.scrollHeight - root.clientHeight, sideways: root.scrollWidth - root.clientWidth };
+        });
+        const lost = await unreachableControls(".pf-onboarding");
+        expect(extra.page <= 1 && extra.root <= 1 && extra.sideways <= 1 && lost.length === 0, {
+          viewport: label,
+          check: "Onboarding step fits one screen with every control in reach",
+          selector: ".pf-onboarding",
+          screenshotPath: stepShot,
+          message: `${JSON.stringify(extra)}, out of reach: ${lost.join(", ") || "none"}`,
+          recommendedFix: "Let .pf-ob-content scroll, never .pf-onboarding.",
+        });
+        if (button) await page.getByRole("button", { name: button }).click();
+      }
+    }
+
     for (const viewport of viewports) {
       const viewportLabel = `${viewport.key} ${viewport.width}x${viewport.height}`;
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
@@ -273,9 +299,10 @@ async (page) => {
           <div class="pf-toast info" style="animation:none">Canvas ready</div>
           <div class="pf-toast error" style="animation:none">Export failed</div>
           <div class="pf-draft-banner"><strong>Autosaved draft available</strong><p>A browser draft is available.</p>
-            <div class="pf-draft-actions"><button class="pf-mbtn">Discard</button><button class="pf-mbtn pf-feedback-error" style="animation:none">Recover Draft</button></div></div>`;
+            <div class="pf-draft-actions"><button class="pf-mbtn">Discard</button><button class="pf-mbtn pf-feedback-error" style="animation:none">Recover Draft</button></div></div>
+          <span class="pf-layer-type">PX</span>`;
         editor.append(holder);
-        for (const node of holder.querySelectorAll(".pf-toast, .pf-draft-banner strong, .pf-draft-banner p, .pf-draft-banner button")) {
+        for (const node of holder.querySelectorAll(".pf-toast, .pf-draft-banner strong, .pf-draft-banner p, .pf-draft-banner button, .pf-layer-type")) {
           // A message can float over a white picture or over the dark editor.
           for (const behind of [[255, 255, 255], [11, 12, 14]]) {
             const chain = [];
@@ -292,9 +319,9 @@ async (page) => {
     });
     const faint = contrast.filter(row => row.ratio < 4.5);
     result.lowestContrast = Math.min(...contrast.map(row => row.ratio));
-    expect(contrast.length === 28 && faint.length === 0, {
+    expect(contrast.length === 32 && faint.length === 0, {
       viewport: "desktop 1440x900",
-      check: "Messages and the draft box pass 4.5 to 1 contrast in light and dark",
+      check: "Messages, the draft box and layer badges pass 4.5 to 1 contrast in light and dark",
       selector: ".pf-toast, .pf-draft-banner",
       screenshotPath: `${screenshotRoot}/desktop-1440x900.png`,
       message: `${contrast.length} measured, too faint: ${JSON.stringify(faint)}`,

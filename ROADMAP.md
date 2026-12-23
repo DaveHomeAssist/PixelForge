@@ -26,33 +26,35 @@ PixelForge is a **general image editor in the browser**: paint, edit images, add
 - One public address: https://davehomeassist.github.io/PixelForge/
 
 ## Release 1.1: Trust the Basics
-status: 🎬
+status: 🌐
 goal: What the canvas shows is what the export contains, every message is readable, and a new file starts clean.
 
+Shipped Dec 23 in [PR 103](https://github.com/DaveHomeAssist/PixelForge/pull/103) `c3cb5b3`, with the onboarding layout in the change after it. The browser checks named below run in CI on every pull request and every code push to `main`.
+
 ### Fix what misleads
-- [🔵] **Export matches the canvas**: draw both with one shared function, so shadow, glow, blur and blend modes reach PNG, JPG and WebP. Q-017
-- [🔵] **Readable messages**: give pop up messages and the draft recovery box readable contrast. Q-018
-- [🔵] **Clean first click**: stop starter tip buttons painting a dot on the canvas. Q-019
-- [🔵] **Hide stand in controls**: remove the mask and clipping toggles until Release 1.4 makes them real. Q-020
+- [🌐] **Export matches the canvas**: draw both with one shared function, so shadow, glow, blur and blend modes reach PNG, JPG and WebP. Q-017
+- [🌐] **Readable messages**: give pop up messages and the draft recovery box readable contrast. Q-018
+- [🌐] **Clean first click**: stop starter tip buttons painting a dot on the canvas. Q-019
+- [🌐] **Hide stand in controls**: remove the mask and clipping toggles until Release 1.4 makes them real. Q-020
 
 ### Layout and first run
-- [🔵] **No page scroll** on the editor and launcher at 920 px and below. Q-003
-- [🔵] **Onboarding canvas size** confirmed in a browser. Q-004
-- [🔵] **Arrow keys** in the command palette. Q-005
+- [🌐] **No page scroll** on the editor and launcher at 920 px and below. Q-003
+- [🌐] **Onboarding canvas size** confirmed in a browser. Q-004
+- [🌐] **Arrow keys** in the command palette. Q-005
 
 ### Delivery and proof
-- [🔵] **Safe shared main**: queue edits do not redeploy, and each deploy ships the commit CI tested. Q-001, Q-002
-- [🔵] **File workflows proven** with real files from save to export. Q-008
-- [🔵] **Guides and version stay true** through a sync test and a real version badge. Q-010, Q-011
+- [🌐] **Safe shared main**: queue edits do not redeploy, and each deploy ships the commit CI tested. Q-001, Q-002
+- [🌐] **File workflows proven** with real files from save to export. Q-008
+- [🌐] **Guides and version stay true** through a sync test and a real version badge. Q-010, Q-011
 
 ### Exit gate
-- [🔵] A test exports every layer effect and blend mode, and every one matches the canvas pixels
-- [🔵] Messages and the draft recovery box pass 4.5 to 1 contrast in every theme
-- [🔵] The page does not scroll at 820x700, 820x1180, 390x844 and 844x390
-- [🔵] A `.pforge` file with raster, vector and text layers saves and opens with 100% of its content
+- [🌐] A test exports every layer effect and blend mode, and every one matches the canvas pixels
+- [🌐] Messages and the draft recovery box pass 4.5 to 1 contrast in every theme: lowest measured 6.87
+- [🌐] The page does not scroll at 820x700, 820x1180, 390x844 and 844x390, and every control is still in reach
+- [🌐] A `.pforge` file with raster, vector and text layers saves and opens with 100% of its content: every field and every pixel compared
 
 ## Release 1.2: Edit Photos in Place
-status: 🔵
+status: 🎬
 goal: Change part of a photo without touching the rest, with the adjustments a photo needs.
 
 ### Stay inside the selection
@@ -135,8 +137,7 @@ Recommended: revisit after Release 1.2. If video goes ahead, the time based proj
 
 | Stand in | Replaced in |
 | --- | --- |
-| Export has its own drawing code, apart from the canvas | 1.1 |
-| Mask is a fixed 5% inset, and clipping does not clip | Hidden in 1.1, real in 1.4 |
+| Mask is a fixed 5% inset, and clipping does not clip | Hidden since 1.1, real in 1.4 |
 | Hidden adjustments still run from the command palette, so the flag hides only the menu | 1.2 |
 | Six feature flags that nothing reads | 1.2 |
 | Model name fixed in the code | Side lane |
