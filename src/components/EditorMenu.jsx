@@ -182,6 +182,11 @@ export default function EditorMenu({
               {menuItem("Redo", doRedo, { shortcut: "Shift Cmd Z", disabled: redoN === 0 })}
               {menuItem("Deselect", editActions?.deselect, { shortcut: "Esc", disabled: !editActions?.canDeselect })}
               <div className="pf-menu-rule" />
+              {menuItem("Invert Selection", () => editActions?.reshape("invert"), { disabled: !editActions?.canDeselect })}
+              {menuItem("Feather Selection…", () => editActions?.askSize("feather"), { disabled: !editActions?.canDeselect })}
+              {menuItem("Expand Selection…", () => editActions?.askSize("expand"), { disabled: !editActions?.canDeselect })}
+              {menuItem("Contract Selection…", () => editActions?.askSize("contract"), { disabled: !editActions?.canDeselect })}
+              <div className="pf-menu-rule" />
               {menuItem("Grayscale", () => editActions?.adjust("grayscale"))}
               {menuItem("Sharpen", () => editActions?.filter("sharpen"))}
               {menuItem("Blur", () => editActions?.filter("blur"))}
@@ -198,6 +203,9 @@ export default function EditorMenu({
               <div className="pf-menu-rule" />
               {menuItem("Rotate 90", () => imageActions?.rotate(90))}
               {menuItem("Flip Horizontal", () => imageActions?.flip("h"))}
+              <div className="pf-menu-rule" />
+              {menuItem("Levels…", () => adjustmentActions?.open("levels"))}
+              {menuItem("Curves…", () => adjustmentActions?.open("curves"))}
               {adjustmentsEnabled && (
                 <>
                   <div className="pf-menu-rule" />

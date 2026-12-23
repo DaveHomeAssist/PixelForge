@@ -7,7 +7,8 @@ PixelForge is a layered image editor in your browser: paint, edit images, add sh
 ## Features
 
 - **Raster tools:** Brush (Soft, Pencil, Spray, Marker presets), Eraser, Bucket Fill, Gradient
-- **Selection tools:** Marquee, Lasso, Magic Wand (raster layers)
+- **Selection tools:** Marquee, Lasso, Magic Wand (raster layers), with invert, feather, expand and contract. Paint, fills and adjustments stay inside the selection
+- **Adjustments:** Levels and Curves with live preview, plus quick adjustments and filters in the command palette
 - **Vector tools:** Rectangle, Ellipse, Polygon, Star, Line, Pen Path
 - **Universal tools:** Move, Hand, Text, Eyedropper
 - Raster, vector and text layers with visibility, lock, opacity and 12 blend modes
@@ -26,6 +27,7 @@ PixelForge is a layered image editor in your browser: paint, edit images, add sh
 ## Documentation
 
 - Product roadmap: [ROADMAP.md](./ROADMAP.md), with claimable tasks in [QUEUE.md](./QUEUE.md)
+- Changelog and version history: [CHANGELOG.md](./CHANGELOG.md)
 - In-app guide: [#/guide](https://davehomeassist.github.io/PixelForge/#/guide) (source: `src/pages/GuidePage.jsx`)
 - Long-form guide: [docs/USER_GUIDE.md](./docs/USER_GUIDE.md)
 - Feature flag status: [docs/PHASE_6_5_RELEASE_NOTES.md](./docs/PHASE_6_5_RELEASE_NOTES.md)

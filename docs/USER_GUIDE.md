@@ -142,6 +142,16 @@ Each layer has **visibility**, **opacity** (0–100%), a **blend mode** (12 opti
 
 All three paths scale the image to fit the document, center it, and add it as a raster layer above the active one. Each import is one undo step.
 
+### Adjust colors
+
+**Image → Levels…** and **Image → Curves…** change the active raster layer, or only the selected part of it. The dialog previews every change before you press **OK**, and one undo takes it back.
+
+- **Levels:** set the black point, white point and midtones against the histogram, and limit the output range.
+- **Curves:** drag on the graph to add and move points. Arrow keys move the selected point, `Shift` moves it by 10, and `Delete` removes it. The sliders under the graph do the same.
+- **Channel:** pick RGB for all colors together, or Red, Green or Blue alone. **Reset** clears the channel you are on.
+
+The command palette (`Cmd/Ctrl+K`) also has quick adjustments, such as Brightness, Invert and Sepia, and **Gaussian Blur…** with a strength from 0 to 50 pixels.
+
 ### Export
 
 **Export** (top bar, or **File → Export**) opens the export dialog. PNG, JPG and WebP flatten all visible layers and match the canvas: layer opacity, blend modes and effects (shadow, glow, blur) all come through at every scale. SVG writes shapes as real lines (see [Export SVG](#export-svg-for-laser-live)). Options:
@@ -205,9 +215,32 @@ Three tools select pixels on the active raster layer: **Marquee** (`M`, rectangl
 
 1. Pick the Marquee tool (`M`).
 2. Drag a rectangle over part of a raster layer. The marching-ants border confirms selection.
-3. Inside the selection, drag to **move** the pixels. They lift and float until you release or press Esc.
+3. With Marquee or Lasso picked, drag inside the selection to **move** the pixels. They lift and float until you release or press Esc.
 
-**Keyboard ops** (while a marquee is active):
+### Edits stay inside the selection
+
+While something is selected, these change only the selected pixels:
+
+| Respects the selection | Works on the whole layer or canvas |
+|---|---|
+| Brush, Eraser, Bucket Fill, Gradient | Move, shapes, text, layer opacity, blend modes and layer effects |
+| Levels, Curves, Gaussian Blur and every other adjustment and filter | Crop, trim, rotate and flip |
+
+- The selection limits every raster layer under it, not only the layer you drew it on.
+- A stroke that misses the selection changes nothing, and PixelForge says so.
+- Press `Esc` to deselect and edit anywhere again.
+
+### Shape the selection
+
+Find these in the **Edit** menu, by right clicking the canvas, or in the command palette:
+
+- **Invert Selection** swaps what is selected and what isn't
+- **Feather Selection…** softens the edge, so edits fade out across it
+- **Expand Selection…** and **Contract Selection…** move the edge out or in by 1 to 100 pixels
+
+Shaping a selection isn't an undo step. The moving outline shows where a pixel is at least half selected.
+
+**Keyboard ops** (while a selection is active):
 
 | Keys | Action |
 |---|---|
@@ -222,7 +255,7 @@ Three tools select pixels on the active raster layer: **Marquee** (`M`, rectangl
 Switching to any other tool commits a floating selection automatically — no "accidentally lost my move" moment.
 
 Notes:
-- Selections operate on the **active raster layer**. Vector and text layers are ignored.
+- You draw a selection on the **active raster layer**. Vector and text layers are ignored.
 - The clipboard is internal to PixelForge; it doesn't write to your OS clipboard.
 - Pasting anywhere in PixelForge with an image in your system clipboard still imports that image (drag-drop style).
 - PixelForge does not support multi-select layer operations; rasterize applies to one active layer at a time.

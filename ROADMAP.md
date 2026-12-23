@@ -5,7 +5,7 @@ Baseline commit: [`c0894ef`](https://github.com/DaveHomeAssist/PixelForge/commit
 Live site: https://davehomeassist.github.io/PixelForge/
 Work queue: [QUEUE.md](QUEUE.md)
 
-This file sets the order of the phases and what proves each one finished. [QUEUE.md](QUEUE.md) holds the tasks agents claim, and it wins on task status. Phases carry no dates. Release numbers show order; nothing is tagged yet.
+This file sets the order of the phases and what proves each one finished. [QUEUE.md](QUEUE.md) holds the tasks agents claim, and it wins on task status. Phases carry no dates. Release numbers show order. They are not version numbers: the repo has two older tags, `v1.1.0` and `v1.2.0`, from April 2026. [CHANGELOG.md](CHANGELOG.md) lists what shipped and when.
 
 | Marker | Meaning |
 | --- | --- |
@@ -54,26 +54,28 @@ Shipped Dec 23 in [PR 103](https://github.com/DaveHomeAssist/PixelForge/pull/103
 - [🌐] A `.pforge` file with raster, vector and text layers saves and opens with 100% of its content: every field and every pixel compared
 
 ## Release 1.2: Edit Photos in Place
-status: 🎬
+status: 🌐
 goal: Change part of a photo without touching the rest, with the adjustments a photo needs.
 
+Shipped Dec 23 in [PR 106](https://github.com/DaveHomeAssist/PixelForge/pull/106), except the hidden adjustments menu, which waits on Dave.
+
 ### Stay inside the selection
-- [🔵] **Brush, eraser, bucket and gradient** change only selected pixels. Q-006, Q-007
-- [🔵] **Adjustments and filters** respect the selection too
-- [🔵] **Shape the selection**: invert, feather, expand and contract
+- [🌐] **Brush, eraser, bucket and gradient** change only selected pixels. Q-006, Q-007
+- [🌐] **Adjustments and filters** respect the selection too. Q-023
+- [🌐] **Shape the selection**: invert, feather, expand and contract. Q-024
 
 ### Adjust
-- [🔵] **Working blur strength**: the Gaussian Blur slider is ignored today. Q-021
-- [🟣] **Release the hidden adjustments**: Dave decides, after the blur fix. Q-013
-- [🔵] **Levels and Curves** with live preview
+- [🌐] **Working blur strength**: 0 leaves the picture alone, and more blurs more. Q-021
+- [🟣] **Release the hidden adjustments**: Dave decides; the blur fix it waited for is in. Q-013
+- [🌐] **Levels and Curves** with live preview. Q-025
 
 ### Exit gate
-- [🔵] With a lasso selection active, zero pixels outside it change for every paint, fill, adjustment and filter
-- [🔵] Levels and Curves preview live and undo in 1 step
-- [🔵] Zero finished features sit behind a flag that has no switch
+- [🌐] With a lasso selection active, zero pixels outside it change for every paint, fill, adjustment and filter: compared pixel by pixel in CI
+- [🌐] Levels and Curves preview live and undo in 1 step
+- [🟣] Zero finished features sit behind a flag that has no switch: open until Q-013 is decided
 
 ## Release 1.3: Vector and Laser Live
-status: 🔵
+status: 🎬
 goal: Draw in PixelForge and hand Laser Live a file that carries every line.
 
 Laser control stays in [Laser Live](https://github.com/DaveHomeAssist/lasercube-control). PixelForge hands over a file and nothing more.
@@ -138,8 +140,8 @@ Recommended: revisit after Release 1.2. If video goes ahead, the time based proj
 | Stand in | Replaced in |
 | --- | --- |
 | Mask is a fixed 5% inset, and clipping does not clip | Hidden since 1.1, real in 1.4 |
-| Hidden adjustments still run from the command palette, so the flag hides only the menu | 1.2 |
-| Six feature flags that nothing reads | 1.2 |
+| Hidden adjustments still run from the command palette, so the flag hides only the menu | Q-013 |
+| Six feature flags that nothing reads | Q-013 |
 | Model name fixed in the code | Side lane |
 
 ## Out of scope

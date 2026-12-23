@@ -127,4 +127,32 @@ describe("EditorMenu", () => {
     fireEvent.click(within(sheet).getByRole("button", { name: /home/i }));
     expect(onGoHome).toHaveBeenCalledTimes(3);
   });
+
+  it("shapes a selection from the Edit menu only when there is one", () => {
+    renderMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    for (const name of ["Invert Selection", "Feather Selection…", "Expand Selection…", "Contract Selection…"]) {
+      expect(screen.getByRole("menuitem", { name }).disabled).toBe(true);
+    }
+    cleanup();
+
+    const editActions = { canDeselect: true, deselect: vi.fn(), adjust: vi.fn(), filter: vi.fn(), reshape: vi.fn(), askSize: vi.fn() };
+    renderMenu({ editActions });
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Invert Selection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Expand Selection…" }));
+    expect(editActions.reshape).toHaveBeenCalledWith("invert");
+    expect(editActions.askSize).toHaveBeenCalledWith("expand");
+  });
+
+  it("offers Levels and Curves without a preview flag", () => {
+    const adjustmentActions = { open: vi.fn(), commit: vi.fn() };
+    renderMenu({ adjustmentActions });
+    fireEvent.click(screen.getByRole("button", { name: "Image" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Levels…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Image" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Curves…" }));
+    expect(adjustmentActions.open.mock.calls).toEqual([["levels"], ["curves"]]);
+  });
 });

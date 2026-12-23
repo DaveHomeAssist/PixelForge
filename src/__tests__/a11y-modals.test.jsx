@@ -5,6 +5,7 @@ import NewDocumentModal from "../components/NewDocumentModal.jsx";
 import ResizeDocumentModal from "../components/ResizeDocumentModal.jsx";
 import ExportModal from "../components/ExportModal.jsx";
 import AdjustModal from "../components/AdjustModal.jsx";
+import SelectionSizeModal from "../components/SelectionSizeModal.jsx";
 import AIGenerateModal from "../components/AIGenerateModal.jsx";
 import AISettingsModal from "../components/AISettingsModal.jsx";
 import HistoryPanel from "../components/HistoryPanel.jsx";
@@ -169,6 +170,30 @@ describe("a11y: modals expose dialog role + labelledby + close-on-Escape + retur
         onCommit={vi.fn()}
       />,
     );
+    expect(document.activeElement).toBe(opener);
+    unmount();
+    opener.remove();
+  });
+
+  it("SelectionSizeModal: dialog; checks the number; Enter applies; Escape cancels; focus returns", () => {
+    const opener = makeOpener();
+    const onCancel = vi.fn();
+    const onApply = vi.fn();
+    const { container, rerender, unmount } = render(<SelectionSizeModal kind="feather" onApply={onApply} onCancel={onCancel} />);
+    const dialog = container.querySelector('[role="dialog"]');
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(container.querySelector(`#${dialog.getAttribute("aria-labelledby")}`).textContent).toBe("Feather Selection");
+    const input = container.querySelector("input");
+    expect(document.activeElement).toBe(input);
+    fireEvent.change(input, { target: { value: "0" } });
+    fireEvent.submit(dialog);
+    expect(onApply).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: "12" } });
+    fireEvent.submit(dialog);
+    expect(onApply).toHaveBeenCalledWith("feather", 12);
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    rerender(<SelectionSizeModal kind={null} onApply={onApply} onCancel={onCancel} />);
     expect(document.activeElement).toBe(opener);
     unmount();
     opener.remove();

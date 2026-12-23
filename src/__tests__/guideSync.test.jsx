@@ -27,6 +27,16 @@ describe("both guides keep up with the editor", () => {
     expect(missing).toEqual([]);
   });
 
+  it("says in both guides which tools respect a selection, and how to shape one", () => {
+    render(<GuidePage navigate={() => {}} />);
+    const inApp = document.getElementById("selection").textContent;
+    const written = section("Selection");
+    for (const name of ["Brush", "Eraser", "Bucket Fill", "Gradient", "adjustment", "Invert", "Feather", "Expand", "Contract"]) {
+      expect(inApp, `in app guide, ${name}`).toContain(name);
+      expect(written, `user guide, ${name}`).toContain(name);
+    }
+  });
+
   it("names every export format in both guides", () => {
     render(<GuidePage navigate={() => {}} />);
     const images = document.getElementById("images").textContent;

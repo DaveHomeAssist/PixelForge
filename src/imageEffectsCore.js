@@ -1,3 +1,9 @@
+import { gaussianBlurPlane } from "./gaussian.js";
+import { COVERED } from "./selection.js";
+import { applyCurves, applyLevels } from "./tone.js";
+
+export const MAX_BLUR = 50;
+
 function clampByte(value) {
   return Math.max(0, Math.min(255, Math.round(value)));
 }
@@ -6,13 +12,23 @@ function luminance(r, g, b) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+// The effects heavy enough for the worker. The main thread runs the same table,
+// so the two can't drift apart.
+const HEAVY_EFFECTS = {
+  gaussianBlur: (imageData, amount) => blurImageData(imageData, amount),
+  sharpen: (imageData) => sharpenImageData(imageData),
+  motionBlur: (imageData, amount) => motionBlurImageData(imageData, amount),
+  hue: (imageData, amount, signal) => adjustImageDataHsl(imageData, Number(amount) || 0, 1, 0, signal),
+  saturation: (imageData, amount, signal) => adjustImageDataHsl(imageData, 0, 1 + (Number(amount) || 0) / 100, 0, signal),
+  lightness: (imageData, amount, signal) => adjustImageDataHsl(imageData, 0, 1, (Number(amount) || 0) / 100, signal),
+};
+
+export const WORKER_EFFECTS = new Set(Object.keys(HEAVY_EFFECTS));
+
 export function applyImageEffect(imageData, effect, amount = 0, options = {}) {
-  if (effect === "blur" || effect === "gaussianBlur") return blurImageData(imageData);
-  if (effect === "sharpen") return sharpenImageData(imageData);
-  if (effect === "motionBlur") return motionBlurImageData(imageData, amount);
-  if (effect === "hue") return adjustImageDataHsl(imageData, Number(amount) || 0, 1, 0, options.signal);
-  if (effect === "saturation") return adjustImageDataHsl(imageData, 0, 1 + (Number(amount) || 0) / 100, 0, options.signal);
-  if (effect === "lightness") return adjustImageDataHsl(imageData, 0, 1, (Number(amount) || 0) / 100, options.signal);
+  if (WORKER_EFFECTS.has(effect)) return HEAVY_EFFECTS[effect](imageData, amount, options.signal);
+  if (effect === "levels") return applyLevels(imageData, amount);
+  if (effect === "curves") return applyCurves(imageData, amount);
 
   const next = new ImageData(new Uint8ClampedArray(imageData.data), imageData.width, imageData.height);
   const data = next.data;
@@ -74,13 +90,8 @@ export function applyImageEffect(imageData, effect, amount = 0, options = {}) {
 }
 
 export function applyWorkerImageEffect(imageData, effect, amount = 0, options = {}) {
-  if (effect === "blur" || effect === "gaussianBlur") return blurImageData(imageData);
-  if (effect === "sharpen") return sharpenImageData(imageData);
-  if (effect === "motionBlur") return motionBlurImageData(imageData, amount);
-  if (effect === "hue") return adjustImageDataHsl(imageData, Number(amount) || 0, 1, 0, options.signal);
-  if (effect === "saturation") return adjustImageDataHsl(imageData, 0, 1 + (Number(amount) || 0) / 100, 0, options.signal);
-  if (effect === "lightness") return adjustImageDataHsl(imageData, 0, 1, (Number(amount) || 0) / 100, options.signal);
-  throw new Error(`Unsupported worker image effect: ${effect}`);
+  if (!WORKER_EFFECTS.has(effect)) throw new Error(`Unsupported worker image effect: ${effect}`);
+  return HEAVY_EFFECTS[effect](imageData, amount, options.signal);
 }
 
 function adjustImageDataHsl(imageData, hueDelta = 0, saturationScale = 1, lightnessDelta = 0, signal) {
@@ -186,9 +197,27 @@ export function convolveImageData(imageData, kernel, divisor = 1, bias = 0) {
   return next;
 }
 
-export function blurImageData(imageData) {
-  // Phase 6.5.2: worker offload landed for buffers >256²; main-thread fallback retained for small previews and abort recovery.
-  return convolveImageData(imageData, [1, 2, 1, 2, 4, 2, 1, 2, 1], 16);
+// `amount` is the strength in pixels: 0 changes nothing, and more blurs more.
+export function blurImageData(imageData, amount = 1) {
+  const { width, height, data } = imageData;
+  const next = new ImageData(new Uint8ClampedArray(data), width, height);
+  const strength = Math.max(0, Math.min(MAX_BLUR, Number(amount) || 0));
+  if (!strength) return next;
+  // Colors are weighted by alpha, so clear pixels don't darken what is next to them.
+  const planes = [0, 1, 2, 3].map(channel => {
+    const plane = new Float32Array(width * height);
+    for (let i = 0; i < plane.length; i += 1) {
+      const alpha = data[i * 4 + 3];
+      plane[i] = channel === 3 ? alpha : (data[i * 4 + channel] * alpha) / 255;
+    }
+    return gaussianBlurPlane(plane, width, height, strength);
+  });
+  for (let i = 0; i < width * height; i += 1) {
+    const alpha = planes[3][i];
+    for (let c = 0; c < 3; c += 1) next.data[i * 4 + c] = alpha > 0 ? (planes[c][i] * 255) / alpha : 0;
+    next.data[i * 4 + 3] = alpha;
+  }
+  return next;
 }
 
 export function sharpenImageData(imageData) {
@@ -276,7 +305,7 @@ export function findConnectedSelection(imageData, startX, startY, tolerance = 16
   const mask = { w: rect.w, h: rect.h, data: new Uint8Array(rect.w * rect.h) };
   for (let y = top; y <= bottom; y += 1) {
     for (let x = left; x <= right; x += 1) {
-      if (seen[y * width + x]) mask.data[(y - top) * rect.w + (x - left)] = 1;
+      if (seen[y * width + x]) mask.data[(y - top) * rect.w + (x - left)] = COVERED;
     }
   }
   return { rect, mask };

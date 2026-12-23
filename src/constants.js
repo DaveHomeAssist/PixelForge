@@ -139,33 +139,33 @@ export const TOOL_COPY = {
   },
   lasso: {
     title: "Lasso",
-    description: "Draw a freehand raster selection and convert it into editable selection bounds.",
-    hint: "Release to capture the bounds. Cmd+C/Cmd+X work on the result.",
+    description: "Draw around part of a raster layer to select it.",
+    hint: "Paint, fills and adjustments then stay inside. Esc deselects.",
   },
   magic: {
     title: "Magic Wand",
     description: "Select connected pixels that match the clicked color within tolerance.",
-    hint: "Uses the bucket tolerance slider.",
+    hint: "Uses the bucket tolerance slider. Edits then stay inside the selection.",
   },
   brush: {
     title: "Brush",
     description: "Lay down color with a soft round brush for sketching, blocking, and paintover work.",
-    hint: "Use [ and ] to resize the brush quickly.",
+    hint: "Use [ and ] to resize the brush. With a selection, it paints only inside.",
   },
   eraser: {
     title: "Eraser",
     description: "Remove raster pixels non-destructively from the active raster layer.",
-    hint: "Eraser size tracks the same shortcut keys as the brush.",
+    hint: "Use [ and ] to resize. With a selection, it erases only inside.",
   },
   bucket: {
     title: "Bucket Fill",
     description: "Fill connected raster regions with the primary color.",
-    hint: "Raise tolerance to fill nearby shades in the same click.",
+    hint: "Raise tolerance to fill nearby shades. With a selection, click inside it.",
   },
   gradient: {
     title: "Gradient",
     description: "Drag a primary-to-secondary gradient across the active raster layer.",
-    hint: "Set endpoints with the two color wells.",
+    hint: "The two color wells set the ends. With a selection, only it is filled.",
   },
   rect: {
     title: "Rectangle",

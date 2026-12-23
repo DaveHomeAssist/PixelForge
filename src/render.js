@@ -1,3 +1,4 @@
+import { maskOutline } from "./selection.js";
 import { composeDocument, needsOwnSurface } from "./compose.js";
 import { CHECKER } from "./constants.js";
 import { drawShape, getShapeBounds, getShapeHandles } from "./shapes.js";
@@ -48,6 +49,15 @@ export function drawShapeSelection(ctx, layer, shape, zoom) {
     ctx.stroke();
   });
   ctx.restore();
+}
+
+// The outline of a mask is traced once and kept for as long as the mask is.
+const outlines = new WeakMap();
+
+function outlineOf(mask) {
+  if (!mask) return null;
+  if (!outlines.has(mask)) outlines.set(mask, maskOutline(mask));
+  return outlines.get(mask);
 }
 
 export function renderEditor({
@@ -168,23 +178,34 @@ export function renderEditor({
     if (maskLayer) {
       const ox = maskLayer.ox || 0;
       const oy = maskLayer.oy || 0;
-      const { rect, floating } = selectionMask;
+      const { rect, mask, floating } = selectionMask;
       // Marching ants
       ctx.save();
-      ctx.translate(ox, oy);
+      ctx.translate(ox + rect.x + (floating?.ox || 0), oy + rect.y + (floating?.oy || 0));
       ctx.lineWidth = 1 / zoom;
       const dashOn = 4 / zoom;
       const dashOff = 3 / zoom;
       const offset = (performance.now() / 60) % (dashOn + dashOff);
       ctx.setLineDash([dashOn, dashOff]);
+      const loops = outlineOf(mask);
+      const drawOutline = () => {
+        if (!loops) {
+          ctx.strokeRect(0, 0, rect.w, rect.h);
+          return;
+        }
+        ctx.beginPath();
+        loops.forEach(loop => {
+          loop.forEach(([x, y], index) => (index ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+          ctx.closePath();
+        });
+        ctx.stroke();
+      };
       ctx.lineDashOffset = -offset;
       ctx.strokeStyle = "#000";
-      const floatOx = floating?.ox || 0;
-      const floatOy = floating?.oy || 0;
-      ctx.strokeRect(rect.x + floatOx, rect.y + floatOy, rect.w, rect.h);
+      drawOutline();
       ctx.lineDashOffset = -offset + (dashOn + dashOff) / 2;
       ctx.strokeStyle = "#fff";
-      ctx.strokeRect(rect.x + floatOx, rect.y + floatOy, rect.w, rect.h);
+      drawOutline();
       ctx.setLineDash([]);
       ctx.restore();
     }

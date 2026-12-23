@@ -1,4 +1,4 @@
-import { applyImageEffect } from "./imageEffectsCore.js";
+import { applyImageEffect, WORKER_EFFECTS } from "./imageEffectsCore.js";
 
 export {
   applyImageEffect,
@@ -6,11 +6,11 @@ export {
   blurImageData,
   sharpenImageData,
   motionBlurImageData,
+  MAX_BLUR,
   findConnectedBounds,
   findConnectedSelection,
 } from "./imageEffectsCore.js";
 
-const WORKER_EFFECTS = new Set(["hue", "saturation", "lightness", "gaussianBlur", "motionBlur", "sharpen"]);
 const WORKER_PIXEL_THRESHOLD = 256 * 256;
 let imageEffectsWorker = null;
 let workerRequestId = 1;
