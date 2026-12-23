@@ -2736,3 +2736,14 @@ body:has(.pf) {
   .pf-tone-layout .pf-adjust-preview { height: min(180px, 22dvh); }
   .pf-tone-curve { width: min(100%, 180px, 26dvh); }
 }
+
+/* Color picker: after the shared control skins above, which would flatten it. */
+.pf-hex-row { align-items: center; gap: 6px; }
+.pf-hex-row .pf-color-inline { flex: 0 0 28px; width: 28px; }
+.pf-hex-row .pf-input { min-width: 0; padding: 0 6px; font-family: var(--pf-font-mono); font-size: 12px; }
+.pf-color-picker-hue {
+  height: 10px;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+}
+.pf-color-picker-save .pf-input { min-width: 0; }
+.pf-color-picker-save .pf-chip-btn { flex: 0 0 auto; white-space: nowrap; }
