@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AUTOSAVE_KEY, AUTOSAVE_MAX_AGE_MS } from "../constants.js";
 import { writeAutosave, readAutosave, deleteAutosave } from "../autosave.js";
 import { buildDraftPayload } from "../serialization.js";
+import { withFloatingDropped } from "../marquee.js";
 
 export default function useAutosaveRecovery({
   isDirty,
@@ -11,6 +12,7 @@ export default function useAutosaveRecovery({
   activeId,
   selectedShape,
   docRef,
+  selectionRef,
   flash,
 }) {
   const [recoveryDraft, setRecoveryDraft] = useState(null);
@@ -48,12 +50,12 @@ export default function useAutosaveRecovery({
     if (!isDirty) return;
     window.clearTimeout(autosaveTimer.current);
     autosaveTimer.current = window.setTimeout(() => {
-      buildDraftPayload(docRef.current, docW, docH, activeId, selectedShape)
+      buildDraftPayload(withFloatingDropped(docRef.current, selectionRef?.current), docW, docH, activeId, selectedShape)
         .then(project => writeAutosave(AUTOSAVE_KEY, { savedAt: Date.now(), project }))
         .catch(() => flash("Autosave failed — draft may not be recoverable.", "error", 3000));
     }, 900);
     return () => window.clearTimeout(autosaveTimer.current);
-  }, [activeId, docH, docVersion, docRef, docW, flash, isDirty, selectedShape]);
+  }, [activeId, docH, docVersion, docRef, docW, flash, isDirty, selectedShape, selectionRef]);
 
   return {
     recoveryDraft,

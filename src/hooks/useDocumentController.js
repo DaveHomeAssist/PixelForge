@@ -9,6 +9,7 @@ import {
   normalizeHexColor, pushRecentPreset, getAnchorOffset,
 } from "../utils.js";
 import { renderDocumentImage } from "../compose.js";
+import { withFloatingDropped } from "../marquee.js";
 import { buildSvgExport } from "../svgExport.js";
 import {
   createDefaultDocument, buildProjectPayload, hydrateProject, hydrateDraftPayload,
@@ -28,6 +29,7 @@ function downloadBlob(blob, filename) {
 
 export default function useDocumentController({
   docRef,
+  selectionRef,
   renderCacheRef,
   fileRef,
   importRef,
@@ -58,6 +60,7 @@ export default function useDocumentController({
     setDocH,
     setActiveId,
     setSelectedShape,
+    setSelectionMask,
     setResizeForm,
     setTool,
     setBrushSize,
@@ -88,8 +91,8 @@ export default function useDocumentController({
   const { clearRecoveryDraft } = recoveryApi;
 
   const buildPayload = useCallback(
-    () => buildProjectPayload(docRef.current, docW, docH, activeId, selectedShape),
-    [activeId, docH, docRef, docW, selectedShape],
+    () => buildProjectPayload(withFloatingDropped(docRef.current, selectionRef?.current), docW, docH, activeId, selectedShape),
+    [activeId, docH, docRef, docW, selectedShape, selectionRef],
   );
 
   const markClean = useCallback(() => {
@@ -106,6 +109,7 @@ export default function useDocumentController({
     setDocH(project.docH);
     setActiveId(project.activeId);
     setSelectedShape(project.selectedShape || null);
+    setSelectionMask(null);
     setResizeForm(prev => ({ ...prev, width: project.docW, height: project.docH }));
     syncEditor();
     requestAnimationFrame(() => fitViewTo(project.docW, project.docH));
@@ -127,6 +131,7 @@ export default function useDocumentController({
     setResizeForm,
     setSaveHandle,
     setSelectedShape,
+    setSelectionMask,
     syncEditor,
   ]);
 
@@ -139,6 +144,7 @@ export default function useDocumentController({
     setDocH(h);
     setActiveId(next.activeId);
     setSelectedShape(null);
+    setSelectionMask(null);
     setTool("brush");
     setBrushSize(10);
     setBrushOpacity(1);
@@ -174,6 +180,7 @@ export default function useDocumentController({
     setResizeForm,
     setSaveHandle,
     setSelectedShape,
+    setSelectionMask,
     setStarterDismissed,
     setStrokeOn,
     setStrokeW,

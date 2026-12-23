@@ -44,7 +44,7 @@ import {
 import { renderEditor } from "./render.js";
 import { consumeLaunchIntent } from "./launchIntent.js";
 import { navigateToRoute, ROUTES } from "./routes.js";
-import { commitFloat } from "./marquee.js";
+import { selectionRect } from "./marquee.js";
 import { cropToRect, trimTransparent, rotateCanvas, flipCanvas } from "./canvasOps.js";
 import { hitShape } from "./shapes.js";
 import { applyImageEffect, blurImageData, sharpenImageData } from "./imageEffects.js";
@@ -100,7 +100,16 @@ export default function PixelForge() {
   const [isSpaceHeld, setIsSpaceHeld] = useState(false);
   const [isDragHover, setIsDragHover] = useState(false);
   const [editingText, setEditingText] = useState(null); // { layerId } | null
-  const [selectionMask, setSelectionMask] = useState(null); // { layerId, rect, floating } | null
+  // { layerId, rect, mask, floating } | null. `floating` holds pixels lifted out of
+  // the layer while they move: { imageData, ox, oy, before }, where `before` is the
+  // undo snapshot from just before the lift. The ref is the same value, readable
+  // between renders by history, save and autosave.
+  const [selectionMask, setSelectionState] = useState(null);
+  const selectionRef = useRef(null);
+  const setSelectionMask = useCallback((next) => {
+    selectionRef.current = next;
+    setSelectionState(next);
+  }, []);
   const [aiModal, setAiModal] = useState(null); // null | "generate" | "settings"
   const [contextMenu, setContextMenu] = useState(null);
   const [exportOpen, setExportOpen] = useState(false);
@@ -255,9 +264,9 @@ export default function PixelForge() {
   const fieldFeedbackClass = useCallback((field) => fieldFeedback.field === field ? `pf-field-${fieldFeedback.tone}` : "", [fieldFeedback]);
 
   const {
-    undoN, redoN,
+    undoN: undoSteps, redoN: redoSteps,
     capturePatchSnapshot,
-    pushHistory, withFullHistory, commitPatchHistory,
+    pushHistory, withFullHistory, commitPatchHistory, settleFloating,
     doUndo, doRedo, clearHistory,
   } = useHistory({
     docRef: doc,
@@ -272,7 +281,12 @@ export default function PixelForge() {
     setResizeForm,
     syncEditor,
     markDirty,
+    selectionRef,
+    setSelectionMask,
   });
+  // A move in progress is one more step that Undo can take back.
+  const undoN = undoSteps + (selectionMask?.floating ? 1 : 0);
+  const redoN = selectionMask?.floating ? 0 : redoSteps;
 
   const fitViewTo = useCallback((w, h) => {
     if (!vpRef.current) return;
@@ -411,6 +425,7 @@ export default function PixelForge() {
     activeId,
     selectedShape,
     docRef: doc,
+    selectionRef,
     flash,
   });
 
@@ -438,6 +453,7 @@ export default function PixelForge() {
     saveButtonTitle,
   } = useDocumentController({
     docRef: doc,
+    selectionRef,
     renderCacheRef,
     fileRef,
     importRef,
@@ -460,6 +476,7 @@ export default function PixelForge() {
       setDocH,
       setActiveId,
       setSelectedShape,
+      setSelectionMask,
       setResizeForm,
       setTool,
       setBrushSize,
@@ -611,7 +628,9 @@ export default function PixelForge() {
     triggerFeedback,
     onCreateText,
     selectionMask,
+    selectionRef,
     setSelectionMask,
+    settleFloating,
   });
 
   const {
@@ -814,16 +833,11 @@ export default function PixelForge() {
     const wasMarquee = prevToolRef.current === "marquee" || prevToolRef.current === "lasso";
     const isMarquee = tool === "marquee" || tool === "lasso";
     if (wasMarquee && !isMarquee && selectionMask?.floating) {
-      const layer = doc.current.layers[selectionMask.layerId];
-      if (layer) {
-        const before = capturePatchSnapshot([layer.id], true);
-        commitFloat(layer, selectionMask.rect, selectionMask.floating);
-        commitPatchHistory(before, [layer.id], { selectedShape });
-      }
+      settleFloating();
       setSelectionMask(null);
     }
     prevToolRef.current = tool;
-  }, [tool, selectionMask, capturePatchSnapshot, commitPatchHistory, selectedShape]);
+  }, [tool, selectionMask, setSelectionMask, settleFloating]);
 
   const showBrushCursor = ["brush", "eraser"].includes(tool);
   const brushCursorSize = Math.max(1, brushSize * zoom);
@@ -886,6 +900,15 @@ export default function PixelForge() {
     return true;
   }, [flash, readMarqueeImageData, syncSystemClipboardImage]);
 
+  // Lifted pixels are already out of the layer, so letting go of them removes them.
+  // The undo step starts from before the lift either way.
+  const removeSelectedPixels = useCallback((layer) => {
+    const before = selectionMask.floating?.before || capturePatchSnapshot([layer.id], true);
+    if (!selectionMask.floating) clearSelectionPixels(layer, selectionMask);
+    setSelectionMask(null);
+    commitPatchHistory(before, [layer.id], { selectedShape });
+  }, [capturePatchSnapshot, commitPatchHistory, selectedShape, selectionMask, setSelectionMask]);
+
   const cutMarquee = useCallback(() => {
     if (!selectionMask) return;
     const layer = doc.current.layers[selectionMask.layerId];
@@ -901,16 +924,9 @@ export default function PixelForge() {
     clipboardRef.current = { imageData };
     setClipboardStatus(`${imageData.width}×${imageData.height} cut`);
     syncSystemClipboardImage(imageData);
-    const before = capturePatchSnapshot([layer.id], true);
-    if (selectionMask.floating) {
-      // float exists — discard (don't commit); but any prior lift already cleared pixels
-    } else {
-      clearSelectionPixels(layer, selectionMask);
-    }
-    commitPatchHistory(before, [layer.id], { selectedShape });
-    setSelectionMask(null);
+    removeSelectedPixels(layer);
     flash("Cut selection", "success", 1200);
-  }, [capturePatchSnapshot, commitPatchHistory, flash, readMarqueeImageData, selectedShape, selectionMask, syncSystemClipboardImage]);
+  }, [flash, readMarqueeImageData, removeSelectedPixels, selectionMask, syncSystemClipboardImage]);
 
   const pasteInternalClipboard = useCallback(async () => {
     const imageData = clipboardRef.current?.imageData;
@@ -923,7 +939,9 @@ export default function PixelForge() {
         w: imageData.width,
         h: imageData.height,
       };
-      setSelectionMask({ layerId: layer.id, rect, floating: { imageData: cloneImageData(imageData), ox: 0, oy: 0 } });
+      const before = capturePatchSnapshot([layer.id], true);
+      setSelectionMask({ layerId: layer.id, rect, floating: { imageData: cloneImageData(imageData), ox: 0, oy: 0, before } });
+      markDirty();
       setSelectedShape(null);
       setTool("marquee");
       setActiveId(layer.id);
@@ -936,7 +954,7 @@ export default function PixelForge() {
     const pasted = await handleClipboardPaste(file);
     if (pasted) setClipboardStatus(`${imageData.width}×${imageData.height} pasted as layer`);
     return pasted;
-  }, [activeId, flash, handleClipboardPaste, setTool]);
+  }, [activeId, capturePatchSnapshot, flash, handleClipboardPaste, markDirty, setSelectionMask, setTool]);
 
   const pasteClipboard = useCallback(async () => {
     if (await pasteInternalClipboard()) return true;
@@ -976,13 +994,8 @@ export default function PixelForge() {
     if (!selectionMask) return;
     const layer = doc.current.layers[selectionMask.layerId];
     if (!layer) return;
-    const before = capturePatchSnapshot([layer.id], true);
-    if (!selectionMask.floating) {
-      clearSelectionPixels(layer, selectionMask);
-    }
-    commitPatchHistory(before, [layer.id], { selectedShape });
-    setSelectionMask(null);
-  }, [capturePatchSnapshot, commitPatchHistory, selectedShape, selectionMask]);
+    removeSelectedPixels(layer);
+  }, [removeSelectedPixels, selectionMask]);
 
   const nudgeMarquee = useCallback((dx, dy) => {
     if (!selectionMask) return;
@@ -993,26 +1006,23 @@ export default function PixelForge() {
       floating = {
         imageData: readSelectionImageData(layer, selectionMask),
         ox: 0, oy: 0,
+        before: capturePatchSnapshot([layer.id], true),
       };
       clearSelectionPixels(layer, selectionMask);
     }
     setSelectionMask({
       ...selectionMask,
-      floating: { imageData: floating.imageData, ox: floating.ox + dx, oy: floating.oy + dy },
+      floating: { ...floating, ox: floating.ox + dx, oy: floating.oy + dy },
     });
-  }, [selectionMask]);
+    markDirty();
+  }, [capturePatchSnapshot, markDirty, selectionMask, setSelectionMask]);
 
   const deselectRasterSelection = useCallback(() => {
     if (!selectionMask) return false;
-    const layer = doc.current.layers[selectionMask.layerId];
-    if (layer && selectionMask.floating) {
-      const before = capturePatchSnapshot([layer.id], true);
-      commitFloat(layer, selectionMask.rect, selectionMask.floating);
-      commitPatchHistory(before, [layer.id], { selectedShape });
-    }
+    settleFloating();
     setSelectionMask(null);
     return true;
-  }, [capturePatchSnapshot, commitPatchHistory, selectedShape, selectionMask]);
+  }, [selectionMask, setSelectionMask, settleFloating]);
 
   const escapeMarquee = useCallback(() => deselectRasterSelection(), [deselectRasterSelection]);
 
@@ -1035,6 +1045,7 @@ export default function PixelForge() {
   const selectAllActive = useCallback(() => {
     const layer = doc.current.layers[activeId];
     if (!layer) return;
+    settleFloating();
     if (layer.type === "raster") {
       setSelectionMask({ layerId: layer.id, rect: { x: 0, y: 0, w: docW, h: docH }, floating: null });
       setSelectedShape(null);
@@ -1045,7 +1056,7 @@ export default function PixelForge() {
       setSelectedShape({ layerId: layer.id, shapeId: shape.id });
       setSelectionMask(null);
     }
-  }, [activeId, docH, docW]);
+  }, [activeId, docH, docW, setSelectionMask, settleFloating]);
 
   /* ─── Keyboard shortcuts ─── */
   // Hook owns the keydown/keyup listeners + handleUndo/Redo + zoomIn/Out
@@ -1122,18 +1133,18 @@ export default function PixelForge() {
     });
     triggerFeedback("image-op", "success", 140);
     flash(label, "success", 1200);
-  }, [docH, docW, fitViewTo, flash, setResizeForm, triggerFeedback, withFullHistory]);
+  }, [docH, docW, fitViewTo, flash, setResizeForm, setSelectionMask, triggerFeedback, withFullHistory]);
 
   const cropSelection = useCallback(() => {
     if (!selectionMask) return;
     const layer = doc.current.layers[selectionMask.layerId];
     const ox = layer?.ox || 0;
     const oy = layer?.oy || 0;
+    const rect = selectionRect(selectionMask);
     applyCanvasOperation((editorDoc, w, h) => cropToRect(editorDoc, w, h, {
-      x: selectionMask.rect.x + ox,
-      y: selectionMask.rect.y + oy,
-      w: selectionMask.rect.w,
-      h: selectionMask.rect.h,
+      ...rect,
+      x: rect.x + ox,
+      y: rect.y + oy,
     }), "Cropped to selection");
   }, [applyCanvasOperation, selectionMask]);
 
@@ -1185,11 +1196,12 @@ export default function PixelForge() {
       return null;
     }
     if (!canEditLayer(layer, "adjust")) return null;
+    settleFloating();
     return {
       layerId: layer.id,
       imageData: layer.canvas.getContext("2d").getImageData(0, 0, layer.canvas.width, layer.canvas.height),
     };
-  }, [activeId, canEditLayer, flash, triggerFeedback]);
+  }, [activeId, canEditLayer, flash, settleFloating, triggerFeedback]);
 
   const openAdjustmentModal = useCallback((kind) => {
     const source = readAdjustmentSource();
@@ -1240,12 +1252,8 @@ export default function PixelForge() {
   const getExportRegion = useCallback((selectedOnly) => {
     const selectionLayer = selectionMask ? doc.current.layers[selectionMask.layerId] : null;
     if (!selectedOnly || !selectionLayer) return null;
-    return {
-      x: selectionMask.rect.x + (selectionLayer.ox || 0) + (selectionMask.floating?.ox || 0),
-      y: selectionMask.rect.y + (selectionLayer.oy || 0) + (selectionMask.floating?.oy || 0),
-      w: selectionMask.rect.w,
-      h: selectionMask.rect.h,
-    };
+    const rect = selectionRect(selectionMask);
+    return { ...rect, x: rect.x + (selectionLayer.ox || 0), y: rect.y + (selectionLayer.oy || 0) };
   }, [selectionMask]);
 
   const exportWithOptions = useCallback((options) => {

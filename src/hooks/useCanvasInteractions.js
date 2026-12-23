@@ -7,7 +7,7 @@ import {
   applyLineHandle, applyRectResize, getShapeHandles, hitShape,
 } from "../shapes.js";
 import { stampBrush, drawBrushSegment, getEffectiveRadius } from "../brushes.js";
-import { normalizeRect, clipRectToLayer, pointInRect, commitFloat } from "../marquee.js";
+import { normalizeRect, clipRectToLayer, pointInRect, commitFloat, selectionRect } from "../marquee.js";
 import { floodFill } from "../floodFill.js";
 import { findConnectedSelection } from "../imageEffects.js";
 import { clearSelectionPixels, makePolygonSelection, readSelectionImageData } from "../clipboard.js";
@@ -71,7 +71,9 @@ export default function useCanvasInteractions({
   triggerFeedback,
   onCreateText,
   selectionMask,
+  selectionRef,
   setSelectionMask,
+  settleFloating = () => false,
 }) {
   const touchStateRef = useRef(null);
 
@@ -250,6 +252,7 @@ export default function useCanvasInteractions({
       const localX = Math.floor(point.x - layer.ox);
       const localY = Math.floor(point.y - layer.oy);
       if (localX < 0 || localY < 0 || localX >= layer.canvas.width || localY >= layer.canvas.height) return;
+      settleFloating();
       const imageData = layer.canvas.getContext("2d").getImageData(0, 0, layer.canvas.width, layer.canvas.height);
       const selection = findConnectedSelection(imageData, localX, localY, bucketTolerance);
       if (selection?.rect?.w > 0 && selection.rect.h > 0) {
@@ -349,16 +352,17 @@ export default function useCanvasInteractions({
       }
       // Click inside an existing mask on the same layer → begin a move
       const localPoint = { x: point.x - layer.ox, y: point.y - layer.oy };
-      if (selectionMask?.layerId === layer.id && pointInRect(localPoint, selectionMask.rect)) {
-        tracker.historyBefore = capturePatchSnapshot([layer.id], true);
-        tracker.drag = { mode: "marquee-move", startFloat: selectionMask.floating, startLocal: localPoint };
+      if (selectionMask?.layerId === layer.id && pointInRect(localPoint, selectionRect(selectionMask))) {
+        // Pixels already lifted by an arrow key or a paste keep their offset and
+        // their undo point. Taking a new snapshot here would drop them first.
+        const { floating } = selectionMask;
+        tracker.historyBefore = floating?.before || capturePatchSnapshot([layer.id], true);
+        tracker.drag = { mode: "marquee-move", ox: floating?.ox || 0, oy: floating?.oy || 0, startLocal: localPoint };
         return;
       }
-      // Fresh marquee — clear any existing mask (committing float if any)
+      // Fresh marquee: drop any lifted pixels, then clear the old selection
       if (selectionMask) {
-        if (selectionMask.floating) {
-          commitFloat(layer, selectionMask.rect, selectionMask.floating);
-        }
+        settleFloating();
         setSelectionMask(null);
       }
       tracker.historyBefore = capturePatchSnapshot([layer.id], true);
@@ -415,6 +419,7 @@ export default function useCanvasInteractions({
     setIsPanning,
     setSelectedShape,
     setSelectionMask,
+    settleFloating,
     spaceRef,
     tool,
     triggerFeedback,
@@ -519,15 +524,17 @@ export default function useCanvasInteractions({
         const localPoint = { x: point.x - layer.ox, y: point.y - layer.oy };
         const dx = localPoint.x - tracker.drag.startLocal.x;
         const dy = localPoint.y - tracker.drag.startLocal.y;
-        const mask = selectionMask;
-        let floating = tracker.drag.startFloat;
+        // Moves can arrive faster than React renders. Reading the live selection
+        // keeps a second move from lifting the gap the first one left.
+        const mask = selectionRef?.current || selectionMask;
+        let { floating } = mask;
         if (!floating) {
-          // First move — lift the pixels
-          floating = { imageData: readSelectionImageData(layer, mask), ox: 0, oy: 0 };
+          // First move: lift the pixels
+          floating = { imageData: readSelectionImageData(layer, mask), before: tracker.historyBefore };
           clearSelectionPixels(layer, mask);
         }
-        const nextFloating = { imageData: floating.imageData, ox: Math.round(dx), oy: Math.round(dy) };
-        setSelectionMask({ ...mask, floating: nextFloating });
+        const { ox, oy } = tracker.drag;
+        setSelectionMask({ ...mask, floating: { ...floating, ox: ox + Math.round(dx), oy: oy + Math.round(dy) } });
         tracker.moved = true;
         bump();
       } else if (tracker.preview?.type === "marquee") {
@@ -567,6 +574,7 @@ export default function useCanvasInteractions({
     panningRef,
     screenToDoc,
     selectionMask,
+    selectionRef,
     setPan,
     setSelectionMask,
     strokeOn,
@@ -592,15 +600,10 @@ export default function useCanvasInteractions({
     } else if ((tool === "marquee" || tool === "lasso") && layer?.type === "raster") {
       if (tracker.drag?.mode === "marquee-move" && selectionMask) {
         // Commit the float back to the canvas at the new position
-        if (selectionMask.floating) {
-          commitFloat(layer, selectionMask.rect, selectionMask.floating);
-          const newRect = {
-            x: selectionMask.rect.x + selectionMask.floating.ox,
-            y: selectionMask.rect.y + selectionMask.floating.oy,
-            w: selectionMask.rect.w,
-            h: selectionMask.rect.h,
-          };
-          setSelectionMask({ layerId: layer.id, rect: newRect, mask: selectionMask.mask || null, floating: null });
+        const moved = selectionRef?.current || selectionMask;
+        if (moved.floating) {
+          commitFloat(layer, moved.rect, moved.floating);
+          setSelectionMask({ layerId: layer.id, rect: selectionRect(moved), mask: moved.mask || null, floating: null });
           commitPatchHistory(tracker.historyBefore, [layer.id], { selectedShape });
         }
       } else if (tracker.preview?.type === "marquee" || tracker.preview?.type === "lasso") {
@@ -662,6 +665,7 @@ export default function useCanvasInteractions({
     panningRef,
     selectedShape,
     selectionMask,
+    selectionRef,
     setIsPanning,
     setSelectedShape,
     setSelectionMask,

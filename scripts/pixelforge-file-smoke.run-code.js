@@ -355,6 +355,84 @@ async (page) => {
     const reopened = await comparePixels(shownFirst, await exportAs({ scale: "1" }));
     expect(reopened.max === 0, "The reopened project exports the same pixels", JSON.stringify(reopened));
 
+    /* ---- Save, autosave and undo while a selection is being moved ---- */
+    area = "moving a selection";
+    // One photo layer, so the moved pixels and their layer are stacked the same way.
+    const photo = { ...parity, layers: parity.layers.slice(0, 1) };
+    const selectPart = async () => {
+      await openCopy(photo);
+      await page.getByRole("button", { name: "Marquee Select", exact: true }).click();
+      await page.mouse.move(origin.x + 40 * ZOOM, origin.y + 100 * ZOOM);
+      await page.mouse.down();
+      await page.mouse.move(origin.x + 160 * ZOOM, origin.y + 200 * ZOOM, { steps: 5 });
+      await page.mouse.up();
+    };
+    const nudge = async (count) => {
+      for (let i = 0; i < count; i += 1) await page.keyboard.press("Shift+ArrowRight");
+      await settle();
+    };
+    const samePicture = async (a, b, check) => {
+      const pixels = await comparePixels(a, b);
+      expect(pixels.max <= 1, check, JSON.stringify(pixels));
+    };
+    await selectPart();
+    const still = await exportAs({ scale: "1" });
+    await nudge(9);
+    const moved = await exportAs({ scale: "1" });
+    const shift = await comparePixels(still, moved);
+    expect(shift.over > 0.02, "Arrow keys move the selected pixels", JSON.stringify(shift));
+    expect((await page.locator(".pf-status").innerText()).includes("Unsaved draft"), "A move counts as unsaved work", "The status bar does not say so", ".pf-status");
+    const midMove = await saveProject();
+    await samePicture(moved, await exportAs({ scale: "1" }), "Saving in the middle of a move changes nothing on screen");
+    await page.keyboard.press("Control+z");
+    await settle();
+    await samePicture(still, await exportAs({ scale: "1" }), "Undo in the middle of a move brings the original back");
+    await page.keyboard.press("Control+Shift+z");
+    await settle();
+    await samePicture(moved, await exportAs({ scale: "1" }), "Redo moves the pixels again");
+    await openCopy(JSON.parse(midMove));
+    await samePicture(moved, await exportAs({ scale: "1" }), "A project saved in the middle of a move opens with the moved pixels");
+
+    await selectPart();
+    await nudge(9);
+    await page.keyboard.press("Escape");
+    await settle();
+    await samePicture(moved, await exportAs({ scale: "1" }), "Escape drops the pixels where they are");
+    await page.keyboard.press("Control+z");
+    await settle();
+    await samePicture(still, await exportAs({ scale: "1" }), "Undo after the drop brings the original back");
+
+    await selectPart();
+    await nudge(4);
+    await page.mouse.move(origin.x + 120 * ZOOM, origin.y + 150 * ZOOM);
+    await page.mouse.down();
+    await page.mouse.move(origin.x + 170 * ZOOM, origin.y + 150 * ZOOM, { steps: 5 });
+    await page.mouse.up();
+    await settle();
+    await samePicture(moved, await exportAs({ scale: "1" }), "A drag continues from where the arrow keys left off");
+
+    await selectPart();
+    await nudge(9);
+    const kept = await page.evaluate(i => new Promise(done => {
+      const reader = new FileReader();
+      reader.onload = () => done(reader.result);
+      reader.readAsDataURL(window.__smoke.files[i]);
+    }), moved);
+    await page.waitForTimeout(2000); // autosave waits 0.9 seconds after the last change
+    await goto("#/home");
+    await page.reload({ waitUntil: "networkidle" });
+    await goto("#/editor");
+    await page.getByRole("button", { name: "Recover Draft" }).click();
+    await toast("Recovered autosaved draft");
+    await settle();
+    const recovered = await exportAs({ scale: "1" });
+    // The page's security policy blocks fetching a data: address, so decode it by hand.
+    const keptIndex = await page.evaluate((url) => {
+      const bytes = Uint8Array.from(atob(url.split(",")[1]), char => char.charCodeAt(0));
+      return window.__smoke.files.push(new Blob([bytes], { type: "image/png" })) - 1;
+    }, kept);
+    await samePicture(keptIndex, recovered, "A draft autosaved in the middle of a move recovers with the moved pixels");
+
     /* ---- Import real images ---- */
     area = "import";
     for (const [name, clear4] of [["quadrants.png", true], ["quadrants.jpg", false], ["quadrants.svg", true]]) {

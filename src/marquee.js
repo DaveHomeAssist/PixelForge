@@ -36,3 +36,21 @@ export function commitFloat(layer, rect, floating) {
   const ctx = layer.canvas.getContext("2d");
   ctx.drawImage(temp, rect.x + floating.ox, rect.y + floating.oy);
 }
+
+// Where the selection is on screen: its own place plus how far it was moved.
+export function selectionRect({ rect, floating }) {
+  return { ...rect, x: rect.x + (floating?.ox || 0), y: rect.y + (floating?.oy || 0) };
+}
+
+// The document as it would be if the lifted pixels were dropped where they are
+// now. Save and autosave write this, so a move in progress is never lost. The
+// real layer and the selection stay as they are.
+export function withFloatingDropped(editorDoc, selection) {
+  const layer = selection?.floating ? editorDoc.layers[selection.layerId] : null;
+  if (!layer?.canvas) return editorDoc;
+  const canvas = makeCanvas(layer.canvas.width, layer.canvas.height);
+  canvas.getContext("2d").drawImage(layer.canvas, 0, 0);
+  const dropped = { ...layer, canvas };
+  commitFloat(dropped, selection.rect, selection.floating);
+  return { ...editorDoc, layers: { ...editorDoc.layers, [layer.id]: dropped } };
+}
