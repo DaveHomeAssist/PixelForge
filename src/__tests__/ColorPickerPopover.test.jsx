@@ -144,6 +144,8 @@ describe("ColorPickerPopover", () => {
     const seen = [];
     render(<Live start="#ff0000" seen={seen} />);
     const pad = screen.getByRole("application");
+    // A fired event has no real pointer behind it to capture.
+    pad.setPointerCapture = vi.fn();
     pad.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100 });
     fireEvent.pointerDown(pad, { clientX: 100, clientY: 50, buttons: 1 });
     fireEvent.pointerMove(pad, { clientX: 0, clientY: 0, buttons: 1 });
