@@ -99,6 +99,18 @@ describe("starter card", () => {
     expect(undoSteps()).toBe("1/0");
   });
 
+  it("stays away when undo empties the canvas again", async () => {
+    mockCompact(false);
+    await act(async () => {
+      render(<PixelForge />);
+    });
+    await press(document.querySelector(".pf-viewport canvas"));
+    expect(undoSteps()).toBe("1/0");
+    await act(async () => { fireEvent.click(screen.getByTitle("Undo")); });
+    expect(undoSteps()).toBe("0/1");
+    expect(document.querySelector(".pf-starter")).toBeNull();
+  });
+
   it("lets a finger tap reach the card's buttons", async () => {
     mockCompact(true);
     await act(async () => {

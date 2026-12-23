@@ -28,6 +28,7 @@ Nothing yet.
 - Made the Gaussian Blur slider change the result; every setting blurred the same before
 - Stopped clear pixels from darkening the edges of a blurred picture
 - Stopped the bucket from freezing the page when the fill color was close to the color it replaced
+- Kept the starter tips away after an undo empties the canvas; they covered it and took the next press
 - Lined up a lasso drawn past the edge of a layer with the pixels under it
 - Let a new marquee or lasso start in the unselected corner of an odd shaped selection
 

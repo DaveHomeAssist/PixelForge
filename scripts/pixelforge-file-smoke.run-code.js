@@ -542,20 +542,6 @@ async (page) => {
     await tool("Bucket Fill");
     await page.getByLabel("Bucket tolerance").fill("255");
     const bucket = await staysInside("Bucket Fill", () => drag([[200, 160]]), 10000);
-    const probe = async (label, points) => {
-      await drag(points);
-      const seen = await page.evaluate(() => ({ toast: document.querySelector(".pf-toast")?.textContent, steps: document.querySelector("#pf-panel-tab-history .pf-tab-meta")?.textContent, tol: document.querySelector('[aria-label="Bucket tolerance"]')?.value }));
-      const n = await split(whole, await shot(), hole);
-      await undo();
-      result.measurements[`bucket ${label}`] = { ...seen, ...n };
-    };
-    await probe("same", [[200, 160]]);
-    await probe("tiny move", [[200, 160], [201, 160]]);
-    await probe("elsewhere", [[150, 250]]);
-    await page.getByLabel("Bucket tolerance").fill("40");
-    await probe("tol 40", [[200, 160]]);
-    await page.mouse.click(origin.x + 200 * ZOOM, origin.y + 160 * ZOOM, { delay: 200 });
-    await probe("after click", [[200, 162]]);
     expect(bucket.inside > cut.selected * 0.98, "Bucket Fill reaches the whole lasso", JSON.stringify(bucket));
     await tool("Gradient");
     await staysInside("Gradient", () => drag([[20, 20], [380, 380]]), 10000);

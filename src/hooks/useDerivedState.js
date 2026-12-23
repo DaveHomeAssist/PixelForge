@@ -214,7 +214,9 @@ export default function useDerivedState({
   }, [activePanelTab, mobilePanelTab, selectedShape, suggestedLayer, toolCompatible, setMobilePanelTab]);
 
   useEffect(() => {
-    if (!isBlankDocument) setStarterDismissed(false);
+    // Once there is artwork the tips are done, also when undo empties the canvas
+    // again. They would cover it and take the next press. A new document resets this.
+    if (!isBlankDocument) setStarterDismissed(true);
   }, [isBlankDocument, setStarterDismissed]);
 
   return {
