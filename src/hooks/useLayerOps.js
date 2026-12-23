@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { drawLayer } from "../compose.js";
 import { uid, cloneShape, makeCanvas, reorderList } from "../utils.js";
 import { drawShape } from "../shapes.js";
 import { DEFAULT_TEXT_LAYER, drawText } from "../text.js";
