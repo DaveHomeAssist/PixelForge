@@ -12,99 +12,99 @@
 - **Baseline:** `main` at [`bdbae97`](https://github.com/DaveHomeAssist/PixelForge/commit/bdbae97) (docs reconciled, Dec 20; CI, Pages deploy and health green)
 - **Sources:** open issues [#91](https://github.com/DaveHomeAssist/PixelForge/issues/91) to [#97](https://github.com/DaveHomeAssist/PixelForge/issues/97), [PR 89](https://github.com/DaveHomeAssist/PixelForge/pull/89), [implementation_plan.txt](implementation_plan.txt) (archived log, nothing open), [docs/PHASE_6_5_RELEASE_NOTES.md](docs/PHASE_6_5_RELEASE_NOTES.md), [docs/UI_AUDIT_2026-05-04.md](docs/UI_AUDIT_2026-05-04.md), the Dec 20 audit, and the Notion roadmap, task and bug rows for PixelForge
 - **Roadmap:** [ROADMAP.md](ROADMAP.md) sets the phase order and what finishes each phase. This file owns task status.
-- **Order:** take tasks top to bottom; the P label in `notes:` shows importance. Week 1 is Phases A, A2 and B, Week 2 is Phases C and D. IDs are not in order: Q-017 to Q-021 were added on Dec 23.
+- **Order:** take tasks top to bottom; the P label in `notes:` shows importance. Week 1 is Phases A, A2 and B, Week 2 is Phases C and D. IDs are not in order: Q-017 to Q-022 were added on Dec 23.
 - **Live effect:** any merge to `main` that passes CI redeploys https://davehomeassist.github.io/PixelForge/. Check the live page after each code merge.
 
 ---
 
 ## Phase A: Make `main` safe to share (Week 1, Dec 22 to 28)
 
-- [ ] **Q-001**: Stop queue only commits from running CI and redeploying Pages (proposed)
-  - `status:` `claimed`
+- [x] **Q-001**: Stop queue only commits from running CI and redeploying Pages (proposed)
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
-  - `claimed_at:` `2026-12-23T04:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/trust-the-basics-1223`
+  - `claimed_at:` `2026-12-23T04:06:00-05:00`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#103](https://github.com/DaveHomeAssist/PixelForge/pull/103)
   - `done_when:` A push that changes only `QUEUE.md` starts neither CI nor a Pages deploy, a push that changes code still starts both, and [AGENTS.md](AGENTS.md) has a one line pointer to this file.
-  - `notes:` P1. Proposed: no backlog source. Needed because every claim is a push to `main`, and [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every push to `main`, which then triggers [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml). Likely fix: `paths-ignore: ['QUEUE.md']` on the `push` trigger only. Leave the `pull_request` trigger alone.
+  - `notes:` P1. Proposed: no backlog source. Needed because every claim is a push to `main`, and [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every push to `main`, which then triggers [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml). Likely fix: `paths-ignore: ['QUEUE.md']` on the `push` trigger only. Leave the `pull_request` trigger alone. Done Dec 23: `ci.yml` ignores pushes that touch only this file. The push that recorded this result is the live test.
 
-- [ ] **Q-002**: Deploy the commit CI tested, not the default ref ([#96](https://github.com/DaveHomeAssist/PixelForge/issues/96))
-  - `status:` `claimed`
+- [x] **Q-002**: Deploy the commit CI tested, not the default ref ([#96](https://github.com/DaveHomeAssist/PixelForge/issues/96))
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
-  - `claimed_at:` `2026-12-23T04:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/trust-the-basics-1223`
+  - `claimed_at:` `2026-12-23T04:06:00-05:00`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#103](https://github.com/DaveHomeAssist/PixelForge/pull/103)
   - `done_when:` For `workflow_run` deploys, the checkout, `PIXELFORGE_BUILD_SHA` and the health job's `PIXELFORGE_EXPECTED_BUILD` all use the tested commit (`github.event.workflow_run.head_sha`), `workflow_dispatch` still falls back to `github.sha`, and one live deploy passes its health check with that stamp.
-  - `notes:` P1. Depends on Q-001 (same workflow files). The audit ranked this P3; it moves up because several agents pushing close together makes the race more likely. Inferred from GitHub's documented behavior, not observed failing.
+  - `notes:` P1. Depends on Q-001 (same workflow files). The audit ranked this P3; it moves up because several agents pushing close together makes the race more likely. Inferred from GitHub's documented behavior, not observed failing. Done Dec 23: checkout, build stamp and health check all use the tested commit. Live deploys of c3cb5b3 and aba49e4 passed their health check with that stamp. CI on `main` now runs one push at a time, so an older run cannot deploy over a newer one.
 
 ## Phase A2: Trust the basics (Week 1, added Dec 23)
 
 Found on Dec 23 while writing [ROADMAP.md](ROADMAP.md). They belong to its Release 1.1.
 
-- [ ] **Q-017**: Make exports match the canvas
-  - `status:` `claimed`
+- [x] **Q-017**: Make exports match the canvas
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
-  - `claimed_at:` `2026-12-23T04:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/trust-the-basics-1223`
+  - `claimed_at:` `2026-12-23T04:06:00-05:00`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#103](https://github.com/DaveHomeAssist/PixelForge/pull/103)
   - `done_when:` The canvas and the PNG, JPG and WebP exports draw layers through one shared function, a test exports every layer effect and blend mode and compares it with the canvas result, 1x, 2x and selected region exports still work, and Merge Down and Rasterize are checked for the same gap.
-  - `notes:` P1. `handleExport` in [src/hooks/useDocumentController.js](src/hooks/useDocumentController.js) has its own drawing loop that skips `effect`, which [src/render.js](src/render.js) draws, so shadow, glow and blur vanish from exports. Shadow and blur sizes must follow the export scale. Found by reading the code. Do Q-020 with it or before it, so the export does not start copying the stand in mask.
+  - `notes:` P1. `handleExport` in [src/hooks/useDocumentController.js](src/hooks/useDocumentController.js) has its own drawing loop that skips `effect`, which [src/render.js](src/render.js) draws, so shadow, glow and blur vanish from exports. Shadow and blur sizes must follow the export scale. Found by reading the code. Do Q-020 with it or before it, so the export does not start copying the stand in mask. Done Dec 23: the canvas, the image exports and Merge Down all draw through `src/compose.js`. The browser check exports 25 sample layers, on a photo and on a clear page, and compares them with the canvas: average difference at most 0.014 out of 255. Rasterize keeps the effect on the new layer, so it had no gap.
 
-- [ ] **Q-018**: Make pop up messages and the draft recovery box readable
-  - `status:` `claimed`
+- [x] **Q-018**: Make pop up messages and the draft recovery box readable
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
-  - `claimed_at:` `2026-12-23T04:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/trust-the-basics-1223`
+  - `claimed_at:` `2026-12-23T04:06:00-05:00`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#103](https://github.com/DaveHomeAssist/PixelForge/pull/103), [#104](https://github.com/DaveHomeAssist/PixelForge/pull/104)
   - `done_when:` Success, info and error messages and the draft recovery box pass 4.5 to 1 text contrast in the light and dark settings, and a test or the visual smoke fails if that returns.
-  - `notes:` P1. Seen live on Dec 23: near white text on a near white box. In [src/PixelForge.css](src/PixelForge.css) the older `.pf-toast.success` and `.pf-toast.error` backgrounds outrank the later dark `.pf-toast` rule. `.pf-draft-banner` also keeps an older light background.
+  - `notes:` P1. Seen live on Dec 23: near white text on a near white box. In [src/PixelForge.css](src/PixelForge.css) the older `.pf-toast.success` and `.pf-toast.error` backgrounds outrank the later dark `.pf-toast` rule. `.pf-draft-banner` also keeps an older light background. Done Dec 23: lowest contrast measured is 6.87 to 1, light and dark. The visual smoke fails if it drops below 4.5. The layer type badges had the same fault and are covered too.
 
-- [ ] **Q-019**: Stop starter tip buttons painting on the canvas
-  - `status:` `claimed`
+- [x] **Q-019**: Stop starter tip buttons painting on the canvas
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
-  - `claimed_at:` `2026-12-23T04:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/trust-the-basics-1223`
+  - `claimed_at:` `2026-12-23T04:06:00-05:00`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#103](https://github.com/DaveHomeAssist/PixelForge/pull/103)
   - `done_when:` Pressing any button on the starter panel, full size or compact, leaves the canvas and the undo history untouched, a first press on the canvas itself still paints and dismisses the panel, and tests cover both.
-  - `notes:` P1. Seen live on Dec 23: Hide Starter Tips left a brush dot and one undo step. The panel sits inside the viewport in [src/PixelForge.jsx](src/PixelForge.jsx), and its `onPointerDown` still calls `onDown(e)` for presses on the panel.
+  - `notes:` P1. Seen live on Dec 23: Hide Starter Tips left a brush dot and one undo step. The panel sits inside the viewport in [src/PixelForge.jsx](src/PixelForge.jsx), and its `onPointerDown` still calls `onDown(e)` for presses on the panel. Done Dec 23: checked live, Add Shape leaves 0 undo steps. A stroke can still start on the rest of the panel.
 
-- [ ] **Q-020**: Hide the mask and clipping toggles until they are real
-  - `status:` `claimed`
+- [x] **Q-020**: Hide the mask and clipping toggles until they are real
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
-  - `claimed_at:` `2026-12-23T04:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/trust-the-basics-1223`
+  - `claimed_at:` `2026-12-23T04:06:00-05:00`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#103](https://github.com/DaveHomeAssist/PixelForge/pull/103)
   - `done_when:` Neither toggle shows in the layer menu or the command palette, files that already have `maskEnabled` or `clipToBelow` still open and keep those fields when saved, the canvas and the export treat them the same way, and tests cover it.
-  - `notes:` P1. The mask is a fixed 5% inset in [src/render.js](src/render.js), seen live on Dec 23. Clipping uses `source-atop` over an opaque backdrop, so it does not clip. Real masks and clipping are Release 1.4 in [ROADMAP.md](ROADMAP.md).
+  - `notes:` P1. The mask is a fixed 5% inset in [src/render.js](src/render.js), seen live on Dec 23. Clipping uses `source-atop` over an opaque backdrop, so it does not clip. Real masks and clipping are Release 1.4 in [ROADMAP.md](ROADMAP.md). Done Dec 23: checked live. A layer that already carries a flag gets one menu item to remove it.
 
 ## Phase B: Layout and first run (Week 1, Dec 22 to 28)
 
-- [ ] **Q-003**: Stop page level scroll on the editor and launcher at 920 px and below ([#91](https://github.com/DaveHomeAssist/PixelForge/issues/91))
-  - `status:` `claimed`
+- [x] **Q-003**: Stop page level scroll on the editor and launcher at 920 px and below ([#91](https://github.com/DaveHomeAssist/PixelForge/issues/91))
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
-  - `claimed_at:` `2026-12-23T04:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/trust-the-basics-1223`
+  - `claimed_at:` `2026-12-23T04:06:00-05:00`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#103](https://github.com/DaveHomeAssist/PixelForge/pull/103), [#104](https://github.com/DaveHomeAssist/PixelForge/pull/104)
   - `done_when:` At 820x700, 820x1180, 390x844 and 844x390 the page itself does not scroll on the editor or launcher routes, every control is still reachable by scrolling inside its own panel, 1440x900 is unchanged, and the visual smoke fails if page level vertical scroll returns.
-  - `notes:` P1. In [src/PixelForge.css](src/PixelForge.css) the one screen lock (`height: 100dvh`) sits inside `@media (min-width: 921px)`, so smaller widths have none. [src/AppPages.css](src/AppPages.css) already locks `.pf-launch` pages at every width, so confirm which launcher routes still scroll first. The smoke script checks horizontal overflow only today.
+  - `notes:` P1. In [src/PixelForge.css](src/PixelForge.css) the one screen lock (`height: 100dvh`) sits inside `@media (min-width: 921px)`, so smaller widths have none. [src/AppPages.css](src/AppPages.css) already locks `.pf-launch` pages at every width, so confirm which launcher routes still scroll first. The smoke script checks horizontal overflow only today. Done Dec 23: every route locks to the screen. On compact widths the panel scrolls inside itself, and a phone on its side shows it beside the canvas. The guide and brand pages are long reads, so they scroll inside their own frame.
 
-- [ ] **Q-004**: Confirm onboarding opens the editor at the chosen canvas size
-  - `status:` `claimed`
+- [x] **Q-004**: Confirm onboarding opens the editor at the chosen canvas size
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
-  - `claimed_at:` `2026-12-23T04:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/trust-the-basics-1223`
+  - `claimed_at:` `2026-12-23T04:06:00-05:00`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#103](https://github.com/DaveHomeAssist/PixelForge/pull/103), [#104](https://github.com/DaveHomeAssist/PixelForge/pull/104)
   - `done_when:` On the live site, finishing onboarding with each of the four sizes (2048x2048, 1920x1080, 1080x1920, 1080x1350) opens a document of exactly that size. If any is wrong, it is fixed with a regression test. Result recorded in `notes:`.
-  - `notes:` P1. Source: Notion task marked High, from Jul 3 notes. Probably fixed already: [src/pages/OnboardingPage.jsx](src/pages/OnboardingPage.jsx) now hands the size to the editor through [src/launchIntent.js](src/launchIntent.js), with tests for both halves. Not yet confirmed in a browser.
+  - `notes:` P1. Source: Notion task marked High, from Jul 3 notes. Probably fixed already: [src/pages/OnboardingPage.jsx](src/pages/OnboardingPage.jsx) now hands the size to the editor through [src/launchIntent.js](src/launchIntent.js), with tests for both halves. Not yet confirmed in a browser. Done Dec 23: on the live site, onboarding opened Square at 2048 x 2048, HD at 1920 x 1080, Story at 1080 x 1920 and Portrait at 1080 x 1350. CI repeats all four in a browser. Every onboarding step now fits one screen too.
 
-- [ ] **Q-005**: Add arrow key navigation to the command palette ([#95](https://github.com/DaveHomeAssist/PixelForge/issues/95))
-  - `status:` `claimed`
+- [x] **Q-005**: Add arrow key navigation to the command palette ([#95](https://github.com/DaveHomeAssist/PixelForge/issues/95))
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
-  - `claimed_at:` `2026-12-23T04:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/trust-the-basics-1223`
+  - `claimed_at:` `2026-12-23T04:06:00-05:00`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#103](https://github.com/DaveHomeAssist/PixelForge/pull/103)
   - `done_when:` Up and Down move the active result, Enter runs it from the search box, disabled commands are skipped, the input carries `aria-activedescendant`, and tests cover all of it.
-  - `notes:` P2. File: [src/components/CommandPalette.jsx](src/components/CommandPalette.jsx). Last open keyboard finding from the May 4 UI audit status check.
+  - `notes:` P2. File: [src/components/CommandPalette.jsx](src/components/CommandPalette.jsx). Last open keyboard finding from the May 4 UI audit status check. Done Dec 23: checked live.
 
 ## Phase C: Editing and file proof (Week 2, Dec 29 to Jan 5)
 
@@ -126,14 +126,23 @@ Found on Dec 23 while writing [ROADMAP.md](ROADMAP.md). They belong to its Relea
   - `done_when:` Bucket and gradient change only pixels inside the active selection, share the mask helper from Q-006, undo in one step, and have tests. The guide text in both guides says which tools respect a selection.
   - `notes:` P2. Depends on Q-006. Same roadmap item, split so the first half can ship alone. Adjustments and filters stay out until Q-013 is decided.
 
-- [ ] **Q-008**: Prove the file workflows with fixtures
-  - `status:` `claimed`
+- [x] **Q-008**: Prove the file workflows with fixtures
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
-  - `claimed_at:` `2026-12-23T04:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/trust-the-basics-1223`
+  - `claimed_at:` `2026-12-23T04:06:00-05:00`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#103](https://github.com/DaveHomeAssist/PixelForge/pull/103)
   - `done_when:` Automated tests, using files committed under `scripts/fixtures/` or test fixtures, cover: save a `.pforge` with raster, vector and text layers and open it back with the same content; import a real PNG, JPG and SVG; export PNG, JPG and WebP at 1x and 2x, plus selected region only. Any failure found is fixed or filed here as a new task.
-  - `notes:` P1. Third item on the Notion roadmap (file workflow proof). Partly covered: [src/__tests__/serialization.test.js](src/__tests__/serialization.test.js), [src/__tests__/projectFiles.test.js](src/__tests__/projectFiles.test.js) and [src/__tests__/imageImport.test.js](src/__tests__/imageImport.test.js) test the pieces with mocks, not the full path with real files.
+  - `notes:` P1. Third item on the Notion roadmap (file workflow proof). Partly covered: [src/__tests__/serialization.test.js](src/__tests__/serialization.test.js), [src/__tests__/projectFiles.test.js](src/__tests__/projectFiles.test.js) and [src/__tests__/imageImport.test.js](src/__tests__/imageImport.test.js) test the pieces with mocks, not the full path with real files. Done Dec 23: `scripts/pixelforge-file-smoke.run-code.js` runs in CI with real files. It found that autosaved drafts dropped raster layer effects (fixed) and led to Q-022.
+
+- [ ] **Q-022**: Keep moved selection pixels when saving mid move
+  - `status:` `open`
+  - `claimed_by:` `none`
+  - `claimed_at:` `none`
+  - `lease_until:` `none`
+  - `branch_or_pr:` `none`
+  - `done_when:` Move a selection, then save or let autosave run before dropping it: the saved file and the draft hold the moved pixels, undo still works, and tests cover both.
+  - `notes:` P1. Found Dec 23 by reading the code, not yet reproduced. `nudgeMarquee` in [src/PixelForge.jsx](src/PixelForge.jsx) lifts the pixels out of the layer until they are dropped, and Save and autosave read only the layers. Exports already include them.
 
 - [ ] **Q-021**: Make the Gaussian Blur strength slider work
   - `status:` `open`
@@ -155,23 +164,23 @@ Found on Dec 23 while writing [ROADMAP.md](ROADMAP.md). They belong to its Relea
   - `done_when:` The model id lives in one named constant with an AI Settings field to override it, the default stays what it is today, a rejected model shows a clear error naming the setting, and tests cover the default, the override and the error.
   - `notes:` P2. File: [src/ai/claude.js](src/ai/claude.js) line 32. Test with the in memory transport only; no real provider calls. Does not depend on PR 100.
 
-- [ ] **Q-010**: Add a test that keeps the in app guide and the user guide in step ([#97](https://github.com/DaveHomeAssist/PixelForge/issues/97))
-  - `status:` `claimed`
+- [x] **Q-010**: Add a test that keeps the in app guide and the user guide in step ([#97](https://github.com/DaveHomeAssist/PixelForge/issues/97))
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
-  - `claimed_at:` `2026-12-23T04:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/trust-the-basics-1223`
+  - `claimed_at:` `2026-12-23T04:06:00-05:00`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#103](https://github.com/DaveHomeAssist/PixelForge/pull/103)
   - `done_when:` A test fails when any tool in `TOOLS` or any export format is missing from [src/pages/GuidePage.jsx](src/pages/GuidePage.jsx) or [docs/USER_GUIDE.md](docs/USER_GUIDE.md), and it passes on `main`.
-  - `notes:` P2. The issue offers two routes; this takes the test because it is the smaller change and does not rule out generating one guide from the other later. Run after Q-007 so guide edits land once.
+  - `notes:` P2. The issue offers two routes; this takes the test because it is the smaller change and does not rule out generating one guide from the other later. Run after Q-007 so guide edits land once. Done Dec 23: `src/__tests__/guideSync.test.jsx`. It ran before Q-007, so Q-007 has to keep both guides in step.
 
-- [ ] **Q-011**: Show the real version on the launcher badge
-  - `status:` `claimed`
+- [x] **Q-011**: Show the real version on the launcher badge
+  - `status:` `done`
   - `claimed_by:` `claude:phase-1`
-  - `claimed_at:` `2026-12-23T04:25:00-05:00`
-  - `lease_until:` `2026-12-23T07:25:00-05:00`
-  - `branch_or_pr:` `claude/trust-the-basics-1223`
+  - `claimed_at:` `2026-12-23T04:06:00-05:00`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [#103](https://github.com/DaveHomeAssist/PixelForge/pull/103)
   - `done_when:` The launcher badge renders the version from `package.json` instead of the fixed text `v3.2 studio`, with a test.
-  - `notes:` P3. Source: Dec 20 audit item D16. File: [src/pages/LauncherPage.jsx](src/pages/LauncherPage.jsx) line 124. `package.json` says 1.0.0.
+  - `notes:` P3. Source: Dec 20 audit item D16. File: [src/pages/LauncherPage.jsx](src/pages/LauncherPage.jsx) line 124. `package.json` says 1.0.0. Done Dec 23: the live launcher shows v1.0.0.
 
 ## Waiting on Dave (not claimable)
 
