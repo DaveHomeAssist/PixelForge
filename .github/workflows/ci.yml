@@ -4,7 +4,18 @@ on:
   push:
     branches:
       - main
+    # Agents claim work by pushing QUEUE.md. That changes nothing on the site,
+    # so it starts neither this run nor the Pages deploy that follows it.
+    paths-ignore:
+      - QUEUE.md
   pull_request:
+
+# Pushes to main are tested one at a time, in order. The deploy ships the exact
+# commit tested here, so an older run must never finish after a newer one. If
+# several pushes wait, only the newest runs. Pull requests are not held up.
+concurrency:
+  group: ci-${{ github.event_name == 'push' && github.ref || github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   verify:

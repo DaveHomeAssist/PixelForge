@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { drawLayer } from "../compose.js";
 import { uid, cloneShape, makeCanvas, reorderList } from "../utils.js";
 import { drawShape } from "../shapes.js";
 import { DEFAULT_TEXT_LAYER, drawText } from "../text.js";
@@ -222,12 +223,7 @@ export default function useLayerOps({
     }
     withFullHistory(() => {
       const ctx = lower.canvas.getContext("2d");
-      ctx.save();
-      ctx.globalAlpha = upper.opacity;
-      ctx.globalCompositeOperation = upper.blend;
-      ctx.translate(upper.ox - lower.ox, upper.oy - lower.oy);
-      ctx.drawImage(upper.canvas, 0, 0);
-      ctx.restore();
+      drawLayer(ctx, { ...upper, ox: upper.ox - lower.ox, oy: upper.oy - lower.oy }, { docW, docH });
       lower.contentHint = upper.contentHint === "image" || lower.contentHint === "image" ? "image" : "edited";
       docRef.current.order = docRef.current.order.filter(layerId => layerId !== upper.id);
       delete docRef.current.layers[upper.id];
@@ -236,7 +232,7 @@ export default function useLayerOps({
       return { activeId: lower.id, selectedShape: selectedShape?.layerId === upper.id ? null : selectedShape };
     });
     triggerFeedback("layer-merge", "success");
-  }, [docRef, flash, getLayer, selectedShape, setActiveId, setSelectedShape, triggerFeedback, withFullHistory]);
+  }, [docH, docRef, docW, flash, getLayer, selectedShape, setActiveId, setSelectedShape, triggerFeedback, withFullHistory]);
 
   const rasterizeLayer = useCallback((layerId = activeId) => {
     const layer = getLayer(layerId);

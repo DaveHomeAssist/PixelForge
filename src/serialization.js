@@ -58,8 +58,10 @@ export function createDefaultDocument(w, h, bgColor = DEFAULT_BG) {
   return { doc: { layers: { [bg.id]: bg, [vec.id]: vec }, order: [bg.id, vec.id] }, activeId: bg.id };
 }
 
-export function serializeLayer(layer) {
-  const base = {
+// Every field a layer keeps besides its own content. Saved files and autosaved
+// drafts both start from this, so a draft can't lose what a save would keep.
+function layerMeta(layer) {
+  return {
     id: layer.id,
     name: layer.name,
     type: layer.type,
@@ -73,6 +75,10 @@ export function serializeLayer(layer) {
     maskEnabled: !!layer.maskEnabled,
     clipToBelow: !!layer.clipToBelow,
   };
+}
+
+export function serializeLayer(layer) {
+  const base = layerMeta(layer);
   if (layer.type === "raster") {
     return { ...base, contentHint: layer.contentHint || "edited", data: layer.canvas.toDataURL("image/png") };
   }
@@ -130,15 +136,7 @@ export async function buildDraftPayload(editorDoc, docW, docH, activeId, selecte
     if (!layer) return null;
     if (layer.type !== "raster") return serializeLayer(layer);
     return {
-      id: layer.id,
-      name: layer.name,
-      type: layer.type,
-      visible: layer.visible,
-      opacity: layer.opacity,
-      blend: layer.blend,
-      locked: !!layer.locked,
-      ox: layer.ox,
-      oy: layer.oy,
+      ...layerMeta(layer),
       contentHint: layer.contentHint || "edited",
       blob: await canvasToBlob(layer.canvas),
     };

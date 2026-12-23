@@ -108,10 +108,15 @@ export const TOOLS = [
   { id: "eyedropper", label: "Eyedropper", icon: Pipette, shortcut: "I", raster: true, vector: true, text: true },
 ];
 
-export const BLENDS = [
-  "source-over", "multiply", "screen", "overlay", "darken",
-  "lighten", "color-dodge", "color-burn", "hard-light",
-  "soft-light", "difference", "exclusion",
+export { BLENDS, LAYER_EFFECTS } from "./layerModes.js";
+
+// Both guides have to name every tool above and every format here.
+// src/__tests__/guideSync.test.jsx fails when one of them falls behind.
+export const EXPORT_FORMATS = [
+  { id: "png", label: "PNG" },
+  { id: "jpg", label: "JPG" },
+  { id: "webp", label: "WebP" },
+  { id: "svg", label: "SVG", note: "shapes only" },
 ];
 
 export const SWATCHES = [

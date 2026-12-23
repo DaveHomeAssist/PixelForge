@@ -15,7 +15,8 @@
      own font tokens; without them every page falls back to the browser serif. */
   --pf-font-ui: "Geist", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --pf-font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
-  min-height: 100vh;
+  height: 100%;
+  overflow-y: auto;
   color: var(--page-text);
   background:
     radial-gradient(900px 520px at 80% -12%, rgba(245,166,35,0.12), transparent 62%),
@@ -24,7 +25,7 @@
   font-family: var(--pf-font-ui);
 }
 
-.pf-page *, .pf-page *::before, .pf-page *::after { box-sizing: border-box; }
+.pf-page, .pf-page *, .pf-page *::before, .pf-page *::after { box-sizing: border-box; }
 .pf-page button, .pf-page a, .pf-page input, .pf-page select { font: inherit; }
 .pf-page h1, .pf-page h2, .pf-page p { margin: 0; }
 .pf-page a { color: inherit; text-decoration: none; }
@@ -89,15 +90,18 @@
 .pf-page-btn.wide { width: 100%; }
 .pf-page-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-:root:has(.pf-launch) { overflow: hidden; }
-body:has(.pf-launch) { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
-body:has(.pf-launch) #root { flex: 1; min-height: 0; }
+/* Every page fills one screen and scrolls inside its own panel, never the
+   document: the launcher in its content column, the others in the page panel. */
+:root:has(.pf-page) { overflow: hidden; }
+body:has(.pf-page) { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+body:has(.pf-page) #root { flex: 1; min-height: 0; }
 .pf-launch {
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr);
   grid-template-areas: "sidebar content";
   height: 100%;
   min-height: 0;
+  overflow: hidden;
 }
 .pf-launch-sidebar {
   grid-area: sidebar;
@@ -247,7 +251,7 @@ body:has(.pf-launch) #root { flex: 1; min-height: 0; }
 .pf-guide-grid div { display: grid; gap: 5px; padding: 12px; border: 1px solid var(--page-line); border-radius: 8px; background: rgba(255,255,255,0.035); }
 .pf-guide-grid span { color: var(--page-muted); font-size: 13px; line-height: 1.45; }
 
-.pf-onboarding { display: grid; grid-template-rows: auto minmax(0,1fr); padding: 18px clamp(16px,4vw,42px) 42px; }
+.pf-onboarding { display: grid; grid-template-rows: auto minmax(min-content,1fr); padding: 18px clamp(16px,4vw,42px) 42px; }
 .pf-ob-top { margin-bottom: 24px; }
 .pf-ob-shell { display: grid; grid-template-columns: minmax(300px,0.9fr) minmax(0,1fr); width: min(1120px,100%); margin: 0 auto; overflow: hidden; }
 .pf-ob-visual {

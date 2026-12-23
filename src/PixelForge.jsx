@@ -26,7 +26,7 @@ import useHistory from "./hooks/useHistory.js";
 import useLayerOps from "./hooks/useLayerOps.js";
 import useDocumentController from "./hooks/useDocumentController.js";
 import useColorPalettes from "./hooks/useColorPalettes.js";
-import useCanvasInteractions from "./hooks/useCanvasInteractions.js";
+import useCanvasInteractions, { isOverlayPress } from "./hooks/useCanvasInteractions.js";
 import useEditorControls from "./hooks/useEditorControls.js";
 import useToolSelection from "./hooks/useToolSelection.js";
 import useDerivedState from "./hooks/useDerivedState.js";
@@ -787,6 +787,15 @@ export default function PixelForge() {
     return () => obs.disconnect();
   }, [bump, docH, docW, fitViewTo]);
 
+  // A web font can arrive after text was drawn with its fallback. Redraw, so
+  // the canvas shows the same letters an export would.
+  useEffect(() => {
+    const fonts = document.fonts;
+    if (!fonts?.addEventListener) return undefined;
+    fonts.addEventListener("loadingdone", bump);
+    return () => fonts.removeEventListener("loadingdone", bump);
+  }, [bump]);
+
   // Animate marching ants while a selection exists
   useEffect(() => {
     if (!selectionMask) return undefined;
@@ -1206,7 +1215,7 @@ export default function PixelForge() {
   const toggleLayerFlag = useCallback((layerId, field, label) => {
     const layer = doc.current.layers[layerId || activeId];
     if (!layer) return;
-    if (!canEditLayer(layer, label.toLowerCase())) return;
+    if (!canEditLayer(layer, "change it")) return;
     const before = capturePatchSnapshot([layer.id], true);
     layer[field] = !layer[field];
     commitPatchHistory(before, [layer.id], { selectedShape });
@@ -1232,18 +1241,18 @@ export default function PixelForge() {
     const selectionLayer = selectionMask ? doc.current.layers[selectionMask.layerId] : null;
     if (!selectedOnly || !selectionLayer) return null;
     return {
-      x: selectionMask.rect.x + (selectionLayer.ox || 0),
-      y: selectionMask.rect.y + (selectionLayer.oy || 0),
+      x: selectionMask.rect.x + (selectionLayer.ox || 0) + (selectionMask.floating?.ox || 0),
+      y: selectionMask.rect.y + (selectionLayer.oy || 0) + (selectionMask.floating?.oy || 0),
       w: selectionMask.rect.w,
       h: selectionMask.rect.h,
     };
   }, [selectionMask]);
 
   const exportWithOptions = useCallback((options) => {
-    handleExport({ ...options, region: getExportRegion(options.selectedOnly) });
+    handleExport({ ...options, region: getExportRegion(options.selectedOnly), selectionMask });
     updatePrefs(prev => mergePrefs(prev, { docPrefs: { lastExport: options } }));
     setExportOpen(false);
-  }, [getExportRegion, handleExport, updatePrefs]);
+  }, [getExportRegion, handleExport, selectionMask, updatePrefs]);
 
   const describeSvgExport = useCallback(
     (selectedOnly) => getSvgExport(getExportRegion(selectedOnly)),
@@ -1353,8 +1362,10 @@ export default function PixelForge() {
       { label: "Merge Down", onClick: () => mergeLayerDown(layerId), disabled: layerId !== activeId || !canMergeLayerDown(layerId) },
       { label: "Rasterize Layer", onClick: () => rasterizeLayer(layerId), disabled: !layer || layer.type === "raster" },
       { separator: true },
-      { label: "Toggle Mask", onClick: () => toggleLayerFlag(layerId, "maskEnabled", "Layer mask toggled") },
-      { label: "Toggle Clipping", onClick: () => toggleLayerFlag(layerId, "clipToBelow", "Clipping mask toggled") },
+      // Masks and clipping are stand ins until ROADMAP.md Release 1.4, so they
+      // can't be switched on. A file that already has one can still drop it.
+      ...(layer?.maskEnabled ? [{ label: "Remove Old Mask", onClick: () => toggleLayerFlag(layerId, "maskEnabled", "Old mask removed") }] : []),
+      ...(layer?.clipToBelow ? [{ label: "Remove Old Clipping", onClick: () => toggleLayerFlag(layerId, "clipToBelow", "Old clipping removed") }] : []),
       { label: "Drop Shadow", onClick: () => setLayerEffect(layerId, "shadow") },
       { label: "Glow", onClick: () => setLayerEffect(layerId, "glow") },
       { label: "Blur Effect", onClick: () => setLayerEffect(layerId, "blur") },
@@ -1477,12 +1488,10 @@ export default function PixelForge() {
     { id: "cmd-reference", label: "Add Reference Layer", group: "Workspace", run: makeReferenceLayer },
     { id: "cmd-deselect", label: "Deselect", group: "Edit", run: deselectRasterSelection, disabled: !selectionMask },
     { id: "cmd-rasterize", label: "Rasterize Active Layer", group: "Layer", run: () => rasterizeLayer(activeId), disabled: !activeLayer || activeLayer.type === "raster" },
-    { id: "cmd-mask", label: "Toggle Layer Mask", group: "Layer", run: () => toggleLayerFlag(activeId, "maskEnabled", "Layer mask toggled"), disabled: !activeId },
-    { id: "cmd-clip", label: "Toggle Clipping Mask", group: "Layer", run: () => toggleLayerFlag(activeId, "clipToBelow", "Clipping mask toggled"), disabled: !activeId },
     { id: "cmd-shadow", label: "Toggle Drop Shadow", group: "Layer Effects", run: () => setLayerEffect(activeId, "shadow"), disabled: !activeId },
     { id: "cmd-glow", label: "Toggle Glow", group: "Layer Effects", run: () => setLayerEffect(activeId, "glow"), disabled: !activeId },
     { id: "cmd-effect-blur", label: "Toggle Layer Blur", group: "Layer Effects", run: () => setLayerEffect(activeId, "blur"), disabled: !activeId },
-  ], [activeId, activeLayer, applyAdjustment, applyFilter, deselectRasterSelection, makeReferenceLayer, rasterizeLayer, selectionMask, setLayerEffect, toggleLayerFlag, toggleWorkspacePref, workspace.darkMode, workspace.pixelPreview, workspace.showGrid, workspace.showRulers, workspace.snapToGrid]);
+  ], [activeId, activeLayer, applyAdjustment, applyFilter, deselectRasterSelection, makeReferenceLayer, rasterizeLayer, selectionMask, setLayerEffect, toggleWorkspacePref, workspace.darkMode, workspace.pixelPreview, workspace.showGrid, workspace.showRulers, workspace.snapToGrid]);
 
   const rightPanelTab = normalizePanelTab(mobilePanelTab);
   const rightPanelTabs = [
@@ -1600,9 +1609,10 @@ export default function PixelForge() {
         {/* ── Canvas Viewport ── */}
         <div ref={vpRef} className={`pf-viewport ${isDragHover ? "pf-viewport-drag-hover" : ""}`} style={{ cursor: cursorStyle }}
           onPointerDown={e => {
-            // The first touch on the canvas itself puts the starter card away;
-            // presses on the card's own buttons are handled by the card.
-            if (showStarterOverlay && !e.target.closest?.(".pf-starter-card")) setStarterDismissed(true);
+            // The starter card floats over the canvas. Its buttons are not the
+            // canvas, so a press on one must not reach the tools underneath.
+            if (isOverlayPress(e)) return;
+            if (showStarterOverlay) setStarterDismissed(true);
             onDown(e);
             startLongPress(e, (x, y) => {
               const record = findShapeAtViewportPoint(x, y);

@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
+import { EXPORT_FORMATS } from "../constants.js";
 import useFocusTrap from "../hooks/useFocusTrap.js";
 
+const PRESET_SCALES = [0.5, 1, 2, 3];
 const LAYER_KIND = { raster: "pixels", text: "text" };
 
 function countShapes(count, verb, pluralVerb) {
@@ -43,7 +45,10 @@ export default function ExportModal({
 }) {
   const [format, setFormat] = useState(initialOptions?.format || "png");
   const [quality, setQuality] = useState(initialOptions?.quality ?? 0.92);
-  const [scale, setScale] = useState(initialOptions?.scale || 1);
+  // A remembered custom scale has no row in the list, so show it as Custom.
+  const [scale, setScale] = useState(() => (
+    PRESET_SCALES.includes(Number(initialOptions?.scale || 1)) ? initialOptions?.scale || 1 : "custom"
+  ));
   const [customScale, setCustomScale] = useState(initialOptions?.scale || 1);
   const [includeBackground, setIncludeBackground] = useState(initialOptions?.includeBackground ?? true);
   const [selectedOnly, setSelectedOnly] = useState(!!initialOptions?.selectedOnly && selectionAvailable);
@@ -88,19 +93,15 @@ export default function ExportModal({
             <label>
               <span>Format</span>
               <select className="pf-select" value={format} onChange={e => setFormat(e.target.value)}>
-                <option value="png">PNG</option>
-                <option value="jpg">JPG</option>
-                <option value="webp">WebP</option>
-                <option value="svg">SVG (shapes only)</option>
+                {EXPORT_FORMATS.map(item => (
+                  <option key={item.id} value={item.id}>{item.note ? `${item.label} (${item.note})` : item.label}</option>
+                ))}
               </select>
             </label>
             {!isSvg && <label>
               <span>Scale</span>
               <select className="pf-select" value={scale} onChange={e => setScale(e.target.value)}>
-                <option value={0.5}>0.5x</option>
-                <option value={1}>1x</option>
-                <option value={2}>2x</option>
-                <option value={3}>3x</option>
+                {PRESET_SCALES.map(value => <option key={value} value={value}>{value}x</option>)}
                 <option value="custom">Custom</option>
               </select>
             </label>}

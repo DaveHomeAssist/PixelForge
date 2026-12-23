@@ -215,6 +215,15 @@ describe("buildDraftPayload + hydrateDraftPayload", () => {
     }
   });
 
+  it("keeps every layer setting a saved file keeps, for every layer type", async () => {
+    const { doc, activeId } = createDefaultDocument(8, 8);
+    for (const id of doc.order) Object.assign(doc.layers[id], { effect: "shadow", maskEnabled: true, clipToBelow: true, blend: "screen", opacity: 0.3 });
+    const draft = await buildDraftPayload(doc, 8, 8, activeId, null);
+    const file = buildProjectPayload(doc, 8, 8, activeId, null);
+    const settings = (layer) => Object.fromEntries(Object.entries(layer).filter(([key]) => !["blob", "data"].includes(key)));
+    expect(draft.layers.map(settings)).toEqual(file.layers.map(settings));
+  });
+
   it("hydrates raster draft blobs back into a project", async () => {
     const originalFileReader = globalThis.FileReader;
     const originalImage = window.Image;

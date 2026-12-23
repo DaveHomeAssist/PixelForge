@@ -5,6 +5,8 @@ async (page) => {
   const viewports = [
     { key: "desktop", width: 1440, height: 900 },
     { key: "tablet", width: 1024, height: 768 },
+    { key: "tablet-portrait", width: 820, height: 1180 },
+    { key: "tablet-short", width: 820, height: 700 },
     { key: "phone-portrait", width: 390, height: 844 },
     { key: "phone-landscape", width: 844, height: 390 },
   ];
@@ -38,6 +40,40 @@ async (page) => {
     const doc = document.documentElement;
     return doc.scrollWidth > doc.clientWidth + 1;
   });
+  // The page never scrolls: whatever does not fit scrolls inside a panel.
+  // The root box is checked too, because it could clip content without a scrollbar.
+  const verticalOverflow = async (selector) => page.evaluate((root) => {
+    const doc = document.documentElement;
+    const box = document.querySelector(root);
+    return { page: doc.scrollHeight - window.innerHeight, root: box.getBoundingClientRect().height - window.innerHeight, clipped: root === ".pf" ? box.scrollHeight - box.clientHeight : 0 };
+  }, selector);
+  const fitsOneScreen = async (selector) => {
+    const extra = await verticalOverflow(selector);
+    return { ok: extra.page <= 1 && extra.root <= 1 && extra.clipped <= 1, extra };
+  };
+  // Scrolls each control into view the way a person would, inside its panel,
+  // then checks that it is on screen, on top, and that the page stayed put.
+  const unreachableControls = async (selector) => page.evaluate((root) => {
+    const box = document.querySelector(root);
+    const lost = [];
+    for (const control of box.querySelectorAll("button, a[href], select, input:not([type=file])")) {
+      const style = getComputedStyle(control);
+      if (!control.getClientRects().length || style.visibility === "hidden" || style.pointerEvents === "none") continue;
+      control.scrollIntoView({ block: "center", inline: "center" });
+      const rect = control.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const hit = document.elementFromPoint(x, y);
+      const label = control.closest("label");
+      const onTop = !!hit && (control.contains(hit) || hit.contains(control) && hit === label || label?.contains(hit));
+      const moved = window.scrollY !== 0 || document.body.scrollTop !== 0 || (root === ".pf" && box.scrollTop !== 0);
+      if (!onTop || moved) lost.push(`${control.getAttribute("aria-label") || control.textContent.trim().slice(0, 30) || control.tagName}${moved ? " (page moved)" : ""}`);
+      window.scrollTo(0, 0);
+      document.body.scrollTop = 0;
+      if (root === ".pf") box.scrollTop = 0;
+    }
+    return lost;
+  }, selector);
   const urlFor = (suffix = "") => `${baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`}${suffix}`;
 
   try {
@@ -68,6 +104,31 @@ async (page) => {
         recommendedFix: "Audit route page responsive constraints.",
       });
       await page.screenshot({ path: screenshotPath, fullPage: true });
+
+      for (const viewport of viewports) {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        const small = `designed-page ${viewport.width}x${viewport.height} ${designedPage.key}`;
+        const smallShot = `${screenshotRoot}/page-${designedPage.key}-${viewport.width}x${viewport.height}.png`;
+        await page.screenshot({ path: smallShot });
+        const fit = await fitsOneScreen(designedPage.selector);
+        expect(fit.ok, {
+          viewport: small,
+          check: "Page does not scroll",
+          selector: designedPage.selector,
+          screenshotPath: smallShot,
+          message: `Page is taller than the screen: ${JSON.stringify(fit.extra)}`,
+          recommendedFix: "Keep the 100dvh lock on .pf-page and scroll inside a panel.",
+        });
+        const lost = await unreachableControls(designedPage.selector);
+        expect(lost.length === 0, {
+          viewport: small,
+          check: "Every control can be reached",
+          selector: designedPage.selector,
+          screenshotPath: smallShot,
+          message: `Out of reach: ${lost.join(", ")}`,
+          recommendedFix: "Let the panel that holds these controls scroll.",
+        });
+      }
     }
 
     for (const viewport of viewports) {
@@ -131,6 +192,29 @@ async (page) => {
         recommendedFix: "Audit fixed-width containers and overflow-x settings for this breakpoint.",
       });
 
+      const fit = await fitsOneScreen(".pf");
+      expect(fit.ok, {
+        viewport: viewportLabel,
+        check: "Page does not scroll",
+        selector: ".pf",
+        screenshotPath,
+        message: `Editor is taller than the screen: ${JSON.stringify(fit.extra)}`,
+        recommendedFix: "Keep the 100dvh lock on .pf and scroll inside the panel.",
+      });
+      for (const tab of ["Tool", "Layers", "Properties", "History"]) {
+        await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).click();
+        const lost = await unreachableControls(".pf");
+        expect(lost.length === 0, {
+          viewport: viewportLabel,
+          check: `Every control can be reached with the ${tab} tab open`,
+          selector: ".pf",
+          screenshotPath,
+          message: `Out of reach: ${lost.join(", ")}`,
+          recommendedFix: "Let the panel that holds these controls scroll.",
+        });
+      }
+      await page.getByRole("tab", { name: /^Tool/ }).click();
+
       if (viewport.width <= 920) {
         const tabs = page.locator(".pf-panel-tabs");
         const tabsVisible = await tabs.isVisible();
@@ -164,15 +248,69 @@ async (page) => {
 
       await page.screenshot({ path: screenshotPath, fullPage: true });
     }
+    // Messages and the draft recovery box: 4.5 to 1 against what is really behind the text.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(urlFor("#/editor"), { waitUntil: "networkidle" });
+    const contrast = await page.evaluate(() => {
+      const parse = (value) => {
+        const parts = value.match(/[\d.]+/g).map(Number);
+        return { rgb: parts.slice(0, 3), a: parts[3] ?? 1 };
+      };
+      const over = (top, under) => top.rgb.map((c, i) => c * top.a + under[i] * (1 - top.a));
+      const luminance = (rgb) => {
+        const [r, g, b] = rgb.map(c => (c / 255 <= 0.03928 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const ratio = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+      const editor = document.querySelector(".pf");
+      const wasDark = editor.classList.contains("pf-dark");
+      const rows = [];
+      for (const dark of [false, true]) {
+        editor.classList.toggle("pf-dark", dark);
+        const holder = document.createElement("div");
+        holder.innerHTML = `
+          <div class="pf-toast success" style="animation:none">Exported PNG</div>
+          <div class="pf-toast info" style="animation:none">Canvas ready</div>
+          <div class="pf-toast error" style="animation:none">Export failed</div>
+          <div class="pf-draft-banner"><strong>Autosaved draft available</strong><p>A browser draft is available.</p>
+            <div class="pf-draft-actions"><button class="pf-mbtn">Discard</button><button class="pf-mbtn pf-feedback-error" style="animation:none">Recover Draft</button></div></div>`;
+        editor.append(holder);
+        for (const node of holder.querySelectorAll(".pf-toast, .pf-draft-banner strong, .pf-draft-banner p, .pf-draft-banner button")) {
+          // A message can float over a white picture or over the dark editor.
+          for (const behind of [[255, 255, 255], [11, 12, 14]]) {
+            const chain = [];
+            for (let at = node; at && at !== editor; at = at.parentElement) chain.unshift(parse(getComputedStyle(at).backgroundColor));
+            const back = chain.reduce((under, layer) => over(layer, under), behind);
+            const text = over(parse(getComputedStyle(node).color), back);
+            rows.push({ what: `${node.className || node.tagName} ${node.textContent}`, dark, behind: behind[0], ratio: +ratio(text, back).toFixed(2) });
+          }
+        }
+        holder.remove();
+      }
+      editor.classList.toggle("pf-dark", wasDark);
+      return rows;
+    });
+    const faint = contrast.filter(row => row.ratio < 4.5);
+    result.lowestContrast = Math.min(...contrast.map(row => row.ratio));
+    expect(contrast.length === 28 && faint.length === 0, {
+      viewport: "desktop 1440x900",
+      check: "Messages and the draft box pass 4.5 to 1 contrast in light and dark",
+      selector: ".pf-toast, .pf-draft-banner",
+      screenshotPath: `${screenshotRoot}/desktop-1440x900.png`,
+      message: `${contrast.length} measured, too faint: ${JSON.stringify(faint)}`,
+      recommendedFix: "Look for an older rule that still sets a pale background on these boxes.",
+    });
+
     // SVG export, end to end: draw a shape, read the dialog's note, download the file.
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(urlFor("#/editor"), { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Rectangle", exact: true }).click();
-    const drawBox = await page.locator(".pf-viewport canvas").first().boundingBox();
-    const [midX, midY] = [drawBox.x + drawBox.width / 2, drawBox.y + drawBox.height / 2];
-    await page.mouse.move(midX - 80, midY - 50);
+    // Start on the starter card's own text: only its buttons may stop a stroke.
+    const cardText = await page.locator(".pf-starter-title").boundingBox();
+    const [fromX, fromY] = [cardText.x + 20, cardText.y + cardText.height / 2];
+    await page.mouse.move(fromX, fromY);
     await page.mouse.down();
-    await page.mouse.move(midX + 80, midY + 50, { steps: 4 });
+    await page.mouse.move(fromX + 160, fromY + 100, { steps: 4 });
     await page.mouse.up();
     await page.getByRole("button", { name: "Export", exact: true }).first().click();
     const exportDialog = page.getByRole("dialog", { name: "Export" });

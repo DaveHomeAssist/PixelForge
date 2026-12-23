@@ -9,3 +9,7 @@ Follow [Status Naming](https://github.com/DaveHomeAssist/skills/blob/master/stat
 Phase is Research, Design, Build, Audit or Scheduled. MM-DD is the session's creation date in America/New_York and never changes; traffic lights and "→ state" clauses never go in the title.
 
 Preserve Dave's manual titles and protected or uncertain sessions. Status belongs in the body; status changes do not authorize renames or Notion writes. Local instructions extend this rule only through a named, purposeful exception; they do not maintain a competing format.
+
+## Work queue
+
+Claim work in [QUEUE.md](QUEUE.md) before starting it, following the protocol at the top of that file. [ROADMAP.md](ROADMAP.md) sets the order.
