@@ -755,6 +755,43 @@ async (page) => {
       await settle();
     }
 
+    area = "recolor a shape";
+    await openCopy({
+      ...detailed, aid: "s1",
+      layers: [...detailed.layers, { id: "s1", name: "Shapes", type: "vector", visible: true, opacity: 1, blend: "source-over", locked: false, ox: 0, oy: 0, shapes: [] }],
+    });
+    // The starter tips sit in the middle of a canvas that nobody has drawn on yet.
+    // Hide Starter Tips is remembered, and a later check needs them back.
+    const tips = page.locator(".pf-starter-card").getByRole("button", { name: /^Start Painting/ });
+    if (await tips.count()) await tips.click();
+    await page.getByRole("tab", { name: /Layers/ }).click();
+    await page.getByRole("button", { name: /^Select Shapes layer/ }).click();
+    await tool("Rectangle");
+    const canvasBox = await page.locator(".pf-viewport canvas").boundingBox();
+    const middle = { x: canvasBox.x + canvasBox.width / 2, y: canvasBox.y + canvasBox.height / 2 };
+    await page.mouse.move(middle.x - 40, middle.y - 40);
+    await page.mouse.down();
+    await page.mouse.move(middle.x + 40, middle.y + 40, { steps: 4 });
+    await page.mouse.up();
+    await settle();
+    await palette();
+    const fillBox = page.getByRole("button", { name: "Fill color picker", exact: true });
+    const fillShown = () => fillBox.evaluate(box => box.style.background);
+    const inTheShape = async () => colorAt(await shot(), 200, 200);
+    const [shownBefore, paintedBefore] = [await fillShown(), await inTheShape()];
+    await fillBox.click();
+    await picker.getByLabel("HEX value").fill("#00c040");
+    await picker.getByRole("slider", { name: "Hue", exact: true }).fill("0");
+    await page.keyboard.press("Escape");
+    await settle();
+    expect(near(await inTheShape(), [192, 0, 0, 255], 4), "The picker recolors the selected shape", JSON.stringify(await inTheShape()));
+    await undo();
+    expect(near(await inTheShape(), paintedBefore, 1), "One undo takes back the whole recolor", JSON.stringify(await inTheShape()));
+    expect(await fillShown() === shownBefore, "The Fill box follows the undo", await fillShown(), ".pf-color-inline");
+    await page.keyboard.press("Control+Shift+z");
+    await settle();
+    expect(await fillShown() !== shownBefore, "The Fill box follows the redo", await fillShown(), ".pf-color-inline");
+
     /* ---- Older and newer project files ---- */
     area = "project versions";
     // The reload above cleared the earlier pictures, so take this one again.
