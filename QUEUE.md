@@ -1,5 +1,7 @@
 # PixelForge Queue (`DaveHomeAssist/PixelForge`)
 
+> **One task list:** `DB | Agent Work Queue` in Dave's Notion is the task list for every agent, and its page holds the full rules. This file is this repo's claim lock and working copy of those rows. Claim here first by push, then set the matching row (Queue Key `PixelForge/Q-001`) to agree. Every new task gets a row too. Close both in the same session, with the date, the result and a commit or PR link. If the two disagree, check git and the PR, then correct both. If you cannot write to Notion, update this file and say so in your report.
+
 > **How to Claim (Cross-Agent Protocol: Grok Bot, Codex, Claude):**
 > Canonical protocol: `/home/box/Dave/queues/CLAIM-PROTOCOL.md`. If your machine cannot open that path, the steps below are enough.
 > 1. Sync first: `git fetch origin && git pull --rebase origin main`.
@@ -11,7 +13,7 @@
 - **Window:** Tue Dec 22, 2026 to Tue Jan 5, 2027 (2 week scope is an estimate; no capacity figure recorded)
 - **Baseline:** `main` at [`bdbae97`](https://github.com/DaveHomeAssist/PixelForge/commit/bdbae97) (docs reconciled, Dec 20; CI, Pages deploy and health green)
 - **Sources:** open issues [#91](https://github.com/DaveHomeAssist/PixelForge/issues/91) to [#97](https://github.com/DaveHomeAssist/PixelForge/issues/97), [PR 89](https://github.com/DaveHomeAssist/PixelForge/pull/89), [implementation_plan.txt](implementation_plan.txt) (archived log, nothing open), [docs/PHASE_6_5_RELEASE_NOTES.md](docs/PHASE_6_5_RELEASE_NOTES.md), [docs/UI_AUDIT_2026-05-04.md](docs/UI_AUDIT_2026-05-04.md), the Dec 20 audit, and the Notion roadmap, task and bug rows for PixelForge
-- **Roadmap:** [ROADMAP.md](ROADMAP.md) sets the phase order and what finishes each phase. This file owns task status.
+- **Roadmap:** [ROADMAP.md](ROADMAP.md) sets the phase order and what finishes each phase. This file holds the claims and matches the Agent Work Queue rows.
 - **Order:** take tasks top to bottom; the P label in `notes:` shows importance. Week 1 is Phases A, A2 and B, Week 2 is Phases C and D. IDs are not in order: Q-017 to Q-025 were added on Dec 23.
 - **Live effect:** any merge to `main` that passes CI redeploys https://davehomeassist.github.io/PixelForge/. Check the live page after each code merge.
 
