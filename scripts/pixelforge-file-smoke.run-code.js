@@ -756,9 +756,10 @@ async (page) => {
     }
 
     area = "recolor a shape";
+    // The photo underneath keeps the starter tips off the canvas.
     await openCopy({
-      v: 3, w: 400, h: 400, aid: "s1",
-      layers: [{ id: "s1", name: "Shapes", type: "vector", visible: true, opacity: 1, blend: "source-over", locked: false, ox: 0, oy: 0, shapes: [] }],
+      ...detailed, aid: "s1",
+      layers: [...detailed.layers, { id: "s1", name: "Shapes", type: "vector", visible: true, opacity: 1, blend: "source-over", locked: false, ox: 0, oy: 0, shapes: [] }],
     });
     await tool("Rectangle");
     const canvasBox = await page.locator(".pf-viewport canvas").boundingBox();
