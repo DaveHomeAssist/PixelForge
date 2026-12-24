@@ -224,14 +224,14 @@ The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-
   - `done_when:` One public URL is named canonical, and the other either redirects to it or is deployed from `main` with a build stamp check.
   - `notes:` Dave picked GitHub Pages on Dec 22 (https://davehomeassist.github.io/PixelForge/). Dec 23: avbydave.com/pixelforge/ pages are noindex redirects to the matching GitHub Pages route (avbydave#19, f72dc49); systembydave.com/pixelforge/ already forwards to avbydave.com, so it lands there too. The Notion tool row points at GitHub Pages.
 
-- [ ] **Q-013**: Settle the Tier 2 feature flags ([#93](https://github.com/DaveHomeAssist/PixelForge/issues/93))
-  - `status:` `blocked`
+- [x] **Q-013**: Settle the Tier 2 feature flags ([#93](https://github.com/DaveHomeAssist/PixelForge/issues/93))
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `branch_or_pr:` [PR 107](https://github.com/DaveHomeAssist/PixelForge/pull/107), [PR 108](https://github.com/DaveHomeAssist/PixelForge/pull/108), [PR 109](https://github.com/DaveHomeAssist/PixelForge/pull/109)
   - `done_when:` Adjustments, color stack and serialization v2 are either shipped or kept behind a setting, the six flags nothing reads are gone or wired, and [docs/PHASE_6_5_RELEASE_NOTES.md](docs/PHASE_6_5_RELEASE_NOTES.md) matches.
-  - `notes:` P2. Blocked: needs Dave to choose between releasing the three hidden features and keeping them gated.
+  - `notes:` P2. Dave chose to release all three. Done Dec 23: 14 adjustments are in the Image menu, the color picker opens from the palette, the brush and a shape's fill and stroke, and all nine flags are gone. Files with no version number and versions 1 to 3 open, save and reopen with the same picture. Guides in a file are kept, but the editor has no way to draw them, so guides are not a finished feature.
 
 - [ ] **Q-014**: Review and land the Anthropic SDK major bump ([PR 100](https://github.com/DaveHomeAssist/PixelForge/pull/100), 0.135.0 to 1.23.0)
   - `status:` `blocked`
@@ -266,6 +266,6 @@ The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-
 
 - **Order conflict:** the Notion roadmap puts selection editing and file proof next, while the Dec 20 audit ranks the page scroll fix above them. This queue follows the audit for Week 1 because it is newer and the scroll bug is visible on the live site, then takes the roadmap items in their own order.
 - **Priority conflict:** [#96](https://github.com/DaveHomeAssist/PixelForge/issues/96) is P3 in the audit and P1 here. The reason is in Q-002.
-- **needs Dave:** Tier 2 flags (Q-013), SDK major bump (Q-014), a real AI run (Q-015), cleanup deletions (Q-016).
+- **needs Dave:** SDK major bump (Q-014), a real AI run (Q-015), cleanup deletions (Q-016).
 - **Left in the backlogs, outside this window:** resizable panels, custom brush bristles, the Photoshop, GIMP and Canva comparison (held until the roadmap gaps close), the rest of the July editor redesign spec, and the inline style cleanup from the May 4 UI audit.
 - Notion writes stay paused (Dec 20 hold), except the release records Dave asked for on Dec 23.
