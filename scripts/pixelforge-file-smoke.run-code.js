@@ -761,8 +761,11 @@ async (page) => {
       layers: [...detailed.layers, { id: "s1", name: "Shapes", type: "vector", visible: true, opacity: 1, blend: "source-over", locked: false, ox: 0, oy: 0, shapes: [] }],
     });
     // The starter tips sit in the middle of a canvas that nobody has drawn on yet.
-    const tips = page.getByRole("button", { name: /^Hide Starter Tips/ });
+    // Hide Starter Tips is remembered, and a later check needs them back.
+    const tips = page.locator(".pf-starter-card").getByRole("button", { name: /^Start Painting/ });
     if (await tips.count()) await tips.click();
+    await page.getByRole("tab", { name: /Layers/ }).click();
+    await page.getByRole("button", { name: /^Select Shapes layer/ }).click();
     await tool("Rectangle");
     const canvasBox = await page.locator(".pf-viewport canvas").boundingBox();
     const middle = { x: canvasBox.x + canvasBox.width / 2, y: canvasBox.y + canvasBox.height / 2 };
