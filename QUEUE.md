@@ -6,7 +6,7 @@
 > 2. Pick the highest priority `open` task whose dependencies are `done` (or reclaim a `claimed` task whose `lease_until` is expired by >15m with no branch/PR commits in 30m).
 > 3. Set `status: claimed`, `claimed_by: <agent>:<host-or-bot>`, `claimed_at`, `lease_until` (+2h). Commit `queue: claim Q-XXX (<agent>)` and push to `main`. On conflict, rebase and pick another `open` task. Never force push or overwrite an active claim.
 > 4. Work on a feature branch. Before merging, run `npm run lint`, `npm run test`, `npm run build` and `npm run budget` on Node 22. Prefer a tested fast forward to `main`; if you open a PR to get CI, merge it in the same session once green and leave none open. Then mark `[x]` / `status: done` (or `status: blocked` with the exact blocker) and push `queue: complete Q-XXX (<agent>)`.
-> 5. **Never run autonomously:** spending, destructive deletions, external sends, Notion writes (Dec 20 hold), runner registration, or hardware rig changes. Tasks marked `blocked` on Dave are not claimable.
+> 5. **Never run autonomously:** spending, destructive deletions, external sends, runner registration, or hardware rig changes. Notion writes are allowed. Tasks marked `blocked` on Dave are not claimable.
 
 - **Window:** Tue Dec 22, 2026 to Tue Jan 5, 2027 (2 week scope is an estimate; no capacity figure recorded)
 - **Baseline:** `main` at [`bdbae97`](https://github.com/DaveHomeAssist/PixelForge/commit/bdbae97) (docs reconciled, Dec 20; CI, Pages deploy and health green)
@@ -268,4 +268,4 @@ The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-
 - **Priority conflict:** [#96](https://github.com/DaveHomeAssist/PixelForge/issues/96) is P3 in the audit and P1 here. The reason is in Q-002.
 - **needs Dave:** SDK major bump (Q-014), a real AI run (Q-015), cleanup deletions (Q-016).
 - **Left in the backlogs, outside this window:** resizable panels, custom brush bristles, the Photoshop, GIMP and Canva comparison (held until the roadmap gaps close), the rest of the July editor redesign spec, and the inline style cleanup from the May 4 UI audit.
-- Notion writes stay paused (Dec 20 hold), except the release records Dave asked for on Dec 23.
+- Notion writes are allowed. Dave never asked for a hold (Dec 24).
