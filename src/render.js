@@ -64,12 +64,16 @@ export function renderEditor({
   const vw = viewport.clientWidth;
   const vh = viewport.clientHeight;
   const dpr = window.devicePixelRatio || 1;
-  canvas.width = vw * dpr;
-  canvas.height = vh * dpr;
-  canvas.style.width = `${vw}px`;
-  canvas.style.height = `${vh}px`;
+  const targetW = Math.max(1, Math.round(vw * dpr));
+  const targetH = Math.max(1, Math.round(vh * dpr));
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+    canvas.style.width = `${vw}px`;
+    canvas.style.height = `${vh}px`;
+  }
   const ctx = canvas.getContext("2d");
-  ctx.scale(dpr, dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const viewportBackground = getCachedCanvas(renderCache, "viewport", vw, vh, (bg, width, height) => {
     bg.fillStyle = "#0b0c0e";
@@ -172,12 +176,17 @@ export function renderEditor({
       const { rect, floating } = selectionMask;
       // Floating preview
       if (floating) {
-        const floatCanvas = makeCanvas(rect.w, rect.h);
-        floatCanvas.getContext("2d").putImageData(floating.imageData, 0, 0);
+        let floatEntry = renderCache.floatPreview;
+        if (!floatEntry || floatEntry.imageData !== floating.imageData || floatEntry.width !== rect.w || floatEntry.height !== rect.h) {
+          const floatCanvas = makeCanvas(rect.w, rect.h);
+          floatCanvas.getContext("2d").putImageData(floating.imageData, 0, 0);
+          floatEntry = { canvas: floatCanvas, imageData: floating.imageData, width: rect.w, height: rect.h };
+          renderCache.floatPreview = floatEntry;
+        }
         ctx.save();
         ctx.translate(ox, oy);
         ctx.globalAlpha = maskLayer.opacity ?? 1;
-        ctx.drawImage(floatCanvas, rect.x + floating.ox, rect.y + floating.oy);
+        ctx.drawImage(floatEntry.canvas, rect.x + floating.ox, rect.y + floating.oy);
         ctx.restore();
       }
       // Marching ants

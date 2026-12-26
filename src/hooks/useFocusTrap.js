@@ -86,6 +86,7 @@ export default function useFocusTrap(active, containerRef, options = {}) {
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
         if (typeof onEscapeRef.current === "function") {
+          event.stopPropagation();
           onEscapeRef.current(event);
         }
         return;

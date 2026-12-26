@@ -207,4 +207,28 @@ describe("useKeyboardShortcuts", () => {
 
     expect(args.setBrushSize).not.toHaveBeenCalled();
   });
+
+  it("modal gate on: Escape does NOT call clearSelection even when escapeMarquee returns false", () => {
+    const escapeMarquee = vi.fn(() => false);
+    const args = makeArgs({ modalOpen: true, escapeMarquee });
+    renderHook(() => useKeyboardShortcuts(args));
+
+    dispatchKeyDown({ key: "Escape" });
+
+    expect(args.clearSelection).not.toHaveBeenCalled();
+  });
+
+  it("does NOT fire canvas Cmd+Z undo when typing inside an editable input", () => {
+    const args = makeArgs({ modalOpen: true });
+    renderHook(() => useKeyboardShortcuts(args));
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+
+    act(() => {
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true, bubbles: true, cancelable: true }));
+    });
+
+    expect(args.doUndo).not.toHaveBeenCalled();
+    input.remove();
+  });
 });

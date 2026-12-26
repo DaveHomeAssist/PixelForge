@@ -28,7 +28,11 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
   position: relative;
 }
 .pf.pf-dark {
@@ -1025,6 +1029,11 @@
   overflow: hidden;
 }
 .pf-modal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
   padding: 18px 20px 12px;
   border-bottom: 1px solid var(--pf-line);
 }
@@ -1034,7 +1043,8 @@
   color: var(--pf-text);
 }
 .pf-modal-copy {
-  margin-top: 6px;
+  flex: 1 1 100%;
+  margin-top: 2px;
   font-size: 13px;
   line-height: 1.5;
   color: var(--pf-muted);
@@ -1685,13 +1695,23 @@
   --pf-radius: 8px;
   --pf-radius-sm: 6px;
   --pf-p-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23000' d='M7 4h13c4.8 0 8 3.1 8 7.8s-3.2 7.8-8 7.8h-6V28H7V4Zm7 6v3.8h5.2c1.3 0 2.2-.7 2.2-1.9S20.5 10 19.2 10H14Z'/%3E%3C/svg%3E");
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
   background:
     radial-gradient(circle at 20% -10%, rgba(245, 166, 35, 0.08), transparent 34rem),
     linear-gradient(180deg, #101114 0%, #0d0e10 100%);
   color: var(--pf-text);
   font-family: var(--pf-font);
   letter-spacing: 0;
+}
+
+.sbd-site-return ~ #root .pf {
+  height: calc(100vh - 44px);
+  height: calc(100dvh - 44px);
+  max-height: calc(100dvh - 44px);
 }
 
 .pf.pf-dark {
@@ -1917,11 +1937,18 @@
 
 .pf-toolbar {
   width: 48px;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 8px 6px;
   gap: 7px;
   background: #101114;
   border-right: 1px solid var(--pf-line);
   box-shadow: 1px 0 0 rgba(255, 255, 255, 0.025);
+}
+
+.pf-toolbar > * {
+  flex-shrink: 0;
 }
 
 .pf-toolbar-label {
@@ -1993,7 +2020,7 @@
 
 .pf-panel-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 8px;
   gap: 6px;
   background: #111316;
@@ -2450,6 +2477,7 @@
     border-right: 0;
     border-bottom: 1px solid var(--pf-line);
     overflow-x: auto;
+    overflow-y: hidden;
   }
 
   .pf-rpanel {

@@ -141,8 +141,8 @@ export default function useKeyboardShortcuts({
       if ((e.ctrlKey || e.metaKey) && (key === "=" || key === "+")) { e.preventDefault(); zoomIn(); return; }
       if ((e.ctrlKey || e.metaKey) && key === "-") { e.preventDefault(); zoomOut(); return; }
       if ((e.ctrlKey || e.metaKey) && key === "0") { e.preventDefault(); handleFitView(); return; }
-      if ((e.ctrlKey || e.metaKey) && key === "z") { e.preventDefault(); e.shiftKey ? handleRedo() : handleUndo(); return; }
-      if ((e.ctrlKey || e.metaKey) && key === "y") { e.preventDefault(); handleRedo(); return; }
+      if ((e.ctrlKey || e.metaKey) && key === "z" && !typing) { e.preventDefault(); e.shiftKey ? handleRedo() : handleUndo(); return; }
+      if ((e.ctrlKey || e.metaKey) && key === "y" && !typing) { e.preventDefault(); handleRedo(); return; }
       if ((e.ctrlKey || e.metaKey) && key === "s") { e.preventDefault(); handleSave(); return; }
       if ((e.ctrlKey || e.metaKey) && key === "k") { e.preventDefault(); setCommandOpen(true); return; }
       if ((e.ctrlKey || e.metaKey) && key === "d" && !typing) {
@@ -185,7 +185,7 @@ export default function useKeyboardShortcuts({
       const sc = { v:"move", h:"hand", m:"marquee", a:"lasso", w:"magic", b:"brush", e:"eraser", g:"bucket", n:"gradient", r:"rect", o:"ellipse", p:"polygon", s:"star", l:"line", k:"pen", t:"text", i:"eyedropper" };
       if (!e.ctrlKey && !e.metaKey && !e.altKey && sc[key]) selectTool(sc[key]);
       if (!e.ctrlKey && !e.metaKey && !e.altKey && key === "x" && !selectionMask) swapColors();
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && !modalOpen) {
         if (!escapeMarquee()) clearSelection();
       }
       if ((e.key === "Delete" || e.key === "Backspace")) {

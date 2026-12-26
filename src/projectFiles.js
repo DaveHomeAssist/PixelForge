@@ -27,6 +27,6 @@ export async function saveProjectPayload(payload, currentHandle, suggestedName =
   anchor.href = url;
   anchor.download = suggestedName;
   anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   return { mode: "download", handle: null };
 }

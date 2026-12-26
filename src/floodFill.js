@@ -28,39 +28,60 @@ export function floodFill(imageData, startX, startY, fillRgba, tolerance = 0) {
   const tol = Math.max(0, Math.min(255, tolerance));
   if (sameColor(target, fill)) return next;
 
+  const visited = new Uint8Array(width * height);
+  const canFill = (px, py) => {
+    const pixelIdx = py * width + px;
+    return !visited[pixelIdx] && matches(data, pixelIdx * 4, target, tol);
+  };
+
   const stack = [[x0, y0]];
   while (stack.length) {
     const [seedX, seedY] = stack.pop();
+    if (!canFill(seedX, seedY)) continue;
+
     let left = seedX;
-    let index = (seedY * width + left) * 4;
-    while (left >= 0 && matches(data, index, target, tol)) {
+    while (left >= 0 && canFill(left, seedY)) {
       left -= 1;
-      index -= 4;
     }
     left += 1;
 
     let right = seedX;
-    index = (seedY * width + right) * 4;
-    while (right < width && matches(data, index, target, tol)) {
+    while (right < width && canFill(right, seedY)) {
       right += 1;
-      index += 4;
     }
     right -= 1;
 
     for (let x = left; x <= right; x += 1) {
+      visited[seedY * width + x] = 1;
       const fillIndex = (seedY * width + x) * 4;
       data[fillIndex] = fill[0];
       data[fillIndex + 1] = fill[1];
       data[fillIndex + 2] = fill[2];
       data[fillIndex + 3] = fill[3];
+    }
 
+    let inUpSpan = false;
+    let inDownSpan = false;
+    for (let x = left; x <= right; x += 1) {
       if (seedY > 0) {
-        const upIndex = ((seedY - 1) * width + x) * 4;
-        if (matches(data, upIndex, target, tol)) stack.push([x, seedY - 1]);
+        if (canFill(x, seedY - 1)) {
+          if (!inUpSpan) {
+            stack.push([x, seedY - 1]);
+            inUpSpan = true;
+          }
+        } else {
+          inUpSpan = false;
+        }
       }
       if (seedY < height - 1) {
-        const downIndex = ((seedY + 1) * width + x) * 4;
-        if (matches(data, downIndex, target, tol)) stack.push([x, seedY + 1]);
+        if (canFill(x, seedY + 1)) {
+          if (!inDownSpan) {
+            stack.push([x, seedY + 1]);
+            inDownSpan = true;
+          }
+        } else {
+          inDownSpan = false;
+        }
       }
     }
   }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { getCanonicalUrl, getSeoForRoute, setDocumentSeo, SITE_BASE_URL } from "../seo.js";
+import { getCanonicalUrl, getSeoForRoute, resolveCanonicalUrl, setDocumentSeo, SITE_BASE_URL } from "../seo.js";
 import { ROUTES } from "../routes.js";
 
 describe("SEO route metadata", () => {

@@ -37,15 +37,22 @@ export default function ResizeDocumentModal({
           <div className="pf-field-help" style={{ marginTop: 12, marginBottom: 10 }}>Anchor</div>
           <div className="pf-anchor-grid">
             {RESIZE_ANCHORS.flat().map(anchor => (
-              <button key={anchor} className={`pf-anchor-btn ${resizeForm.anchor === anchor ? "active" : ""}`} onClick={() => setResizeForm(prev => ({ ...prev, anchor }))}>
+              <button
+                key={anchor}
+                type="button"
+                className={`pf-anchor-btn ${resizeForm.anchor === anchor ? "active" : ""}`}
+                aria-pressed={resizeForm.anchor === anchor}
+                aria-label={`Anchor ${anchor}`}
+                onClick={() => setResizeForm(prev => ({ ...prev, anchor }))}
+              >
                 {anchor}
               </button>
             ))}
           </div>
         </div>
         <div className="pf-modal-actions">
-          <button className="pf-mbtn" onClick={closeModal}>Cancel</button>
-          <button className={`pf-mbtn primary ${feedbackClass("resize-doc")}`} onClick={applyResizeCanvas}>Apply</button>
+          <button type="button" className="pf-mbtn" onClick={closeModal}>Cancel</button>
+          <button type="button" className={`pf-mbtn primary ${feedbackClass("resize-doc")}`} onClick={applyResizeCanvas}>Apply</button>
         </div>
       </div>
     </div>

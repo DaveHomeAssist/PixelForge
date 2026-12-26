@@ -1644,7 +1644,11 @@ export default function PixelForge() {
           )}
           {showStarterOverlay && (
             <div className="pf-starter">
-              <div className="pf-starter-card">
+              <div
+                className="pf-starter-card"
+                onPointerDown={e => e.stopPropagation()}
+                onPointerUp={e => e.stopPropagation()}
+              >
                 <div className="pf-starter-kicker">Starter Actions</div>
                 <div className="pf-starter-title">Blank canvas, fast first move.</div>
                 <div className="pf-starter-copy">

@@ -139,6 +139,9 @@ export async function buildDraftPayload(editorDoc, docW, docH, activeId, selecte
       locked: !!layer.locked,
       ox: layer.ox,
       oy: layer.oy,
+      effect: layer.effect || null,
+      maskEnabled: !!layer.maskEnabled,
+      clipToBelow: !!layer.clipToBelow,
       contentHint: layer.contentHint || "edited",
       blob: await canvasToBlob(layer.canvas),
     };

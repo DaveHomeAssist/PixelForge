@@ -1,4 +1,6 @@
 import { makeCanvas, cloneShape } from "./utils.js";
+import { getShapeBounds } from "./shapes.js";
+import { getTextBounds } from "./text.js";
 
 function shiftShape(shape, dx, dy) {
   if (shape.type === "line" || shape.type === "path") {
@@ -104,14 +106,52 @@ export function trimTransparent(editorDoc, docW, docH) {
   let top = docH;
   let right = -1;
   let bottom = -1;
+  let measureCtx = null;
+  const includeBounds = (minX, minY, maxX, maxY) => {
+    const clampedLeft = Math.max(0, Math.floor(minX));
+    const clampedTop = Math.max(0, Math.floor(minY));
+    const clampedRight = Math.min(docW, Math.ceil(maxX));
+    const clampedBottom = Math.min(docH, Math.ceil(maxY));
+    if (clampedRight <= clampedLeft || clampedBottom <= clampedTop) return;
+    left = Math.min(left, clampedLeft);
+    top = Math.min(top, clampedTop);
+    right = Math.max(right, clampedRight);
+    bottom = Math.max(bottom, clampedBottom);
+  };
+
   editorDoc.order.forEach(id => {
     const layer = editorDoc.layers[id];
-    if (layer?.type !== "raster" || !layer.visible) return;
+    if (!layer || !layer.visible) return;
+    const ox = layer.ox || 0;
+    const oy = layer.oy || 0;
+
+    if (layer.type === "vector") {
+      (layer.shapes || []).forEach(shape => {
+        const bounds = getShapeBounds(shape);
+        if (!bounds) return;
+        const pad = shape.stroke ? (shape.strokeWidth || 2) / 2 : 0;
+        includeBounds(
+          bounds.left + ox - pad,
+          bounds.top + oy - pad,
+          bounds.right + ox + pad,
+          bounds.bottom + oy + pad,
+        );
+      });
+      return;
+    }
+
+    if (layer.type === "text") {
+      if (!String(layer.text || "").trim()) return;
+      if (!measureCtx) measureCtx = makeCanvas(1, 1).getContext("2d");
+      const bounds = getTextBounds(measureCtx, layer);
+      includeBounds(bounds.left, bounds.top, bounds.right, bounds.bottom);
+      return;
+    }
+
+    if (layer.type !== "raster") return;
     const layerW = layer.canvas.width;
     const layerH = layer.canvas.height;
     const pixels = layer.canvas.getContext("2d").getImageData(0, 0, layerW, layerH).data;
-    const ox = layer.ox || 0;
-    const oy = layer.oy || 0;
     for (let y = 0; y < layerH; y += 1) {
       for (let x = 0; x < layerW; x += 1) {
         if (pixels[(y * layerW + x) * 4 + 3] === 0) continue;

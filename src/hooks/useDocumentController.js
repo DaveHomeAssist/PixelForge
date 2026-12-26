@@ -484,9 +484,13 @@ export default function useDocumentController({
   const handleExport = useCallback((options = {}) => {
     const scale = Math.max(0.1, Number(options.scale) || 1);
     const region = options.region || { x: 0, y: 0, w: docW, h: docH };
-    const exportCanvas = makeCanvas(Math.max(1, Math.round(region.w * scale)), Math.max(1, Math.round(region.h * scale)));
+    const exportW = clamp(Math.round(region.w * scale), 1, 8192);
+    const exportH = clamp(Math.round(region.h * scale), 1, 8192);
+    const effectiveScaleX = exportW / Math.max(1, region.w);
+    const effectiveScaleY = exportH / Math.max(1, region.h);
+    const exportCanvas = makeCanvas(exportW, exportH);
     const ctx = exportCanvas.getContext("2d");
-    ctx.scale(scale, scale);
+    ctx.scale(effectiveScaleX, effectiveScaleY);
     ctx.translate(-region.x, -region.y);
     if (options.includeBackground !== false) {
       ctx.fillStyle = "#ffffff";
@@ -498,8 +502,26 @@ export default function useDocumentController({
       if (!layer?.visible) continue;
       ctx.save();
       ctx.globalAlpha = layer.opacity;
-      ctx.globalCompositeOperation = layer.blend;
+      ctx.globalCompositeOperation = layer.clipToBelow ? "source-atop" : layer.blend;
+      if (layer.effect === "shadow") {
+        ctx.shadowColor = "rgba(17, 24, 39, 0.35)";
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetX = 8;
+        ctx.shadowOffsetY = 10;
+      } else if (layer.effect === "glow") {
+        ctx.shadowColor = "rgba(42, 111, 151, 0.5)";
+        ctx.shadowBlur = 18;
+      } else if (layer.effect === "blur") {
+        ctx.filter = "blur(3px)";
+      }
       ctx.translate(layer.ox, layer.oy);
+      if (layer.maskEnabled) {
+        const mw = layer.canvas?.width || docW;
+        const mh = layer.canvas?.height || docH;
+        ctx.beginPath();
+        ctx.rect(mw * 0.05, mh * 0.05, mw * 0.9, mh * 0.9);
+        ctx.clip();
+      }
       if (layer.type === "raster") ctx.drawImage(layer.canvas, 0, 0);
       else if (layer.type === "text") drawText(ctx, layer);
       else layer.shapes.forEach(shape => drawShape(ctx, shape));
@@ -509,16 +531,20 @@ export default function useDocumentController({
     const mime = format === "jpg" ? "image/jpeg" : format === "webp" ? "image/webp" : "image/png";
     const anchor = document.createElement("a");
     const finish = (blob) => {
-      if (!blob) return;
+      if (!blob) {
+        triggerFeedback("export", "error");
+        flash("Export failed", "error");
+        return;
+      }
       const url = URL.createObjectURL(blob);
       anchor.href = url;
       anchor.download = `${options.filename || "pixelforge-export"}.${format}`;
       anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      triggerFeedback("export", "success");
+      flash(`Exported ${format.toUpperCase()}`, "success");
     };
     exportCanvas.toBlob(finish, mime, options.quality ?? 0.92);
-    triggerFeedback("export", "success");
-    flash(`Exported ${format.toUpperCase()}`, "success");
   }, [docH, docRef, docW, flash, triggerFeedback]);
 
   const canUseFileSave = supportsFileSave();

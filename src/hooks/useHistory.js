@@ -78,6 +78,9 @@ export default function useHistory({
           existing.opacity = layerState.opacity;
           existing.blend = layerState.blend;
           existing.locked = layerState.locked;
+          existing.effect = layerState.effect || null;
+          existing.maskEnabled = !!layerState.maskEnabled;
+          existing.clipToBelow = !!layerState.clipToBelow;
           existing.contentHint = layerState.contentHint || "edited";
           existing.ox = layerState.ox;
           existing.oy = layerState.oy;

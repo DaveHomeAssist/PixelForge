@@ -71,7 +71,17 @@ async function pollPrediction(url, apiKey, signal, onProgress, apiBase) {
     if (json.status === "failed" || json.status === "canceled") {
       throw new Error(`Replicate ${json.status}: ${json.error || "unknown"}`);
     }
-    await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        signal?.removeEventListener?.("abort", onAbort);
+        resolve();
+      }, POLL_INTERVAL_MS);
+      function onAbort() {
+        clearTimeout(timer);
+        reject(new DOMException("Aborted", "AbortError"));
+      }
+      signal?.addEventListener?.("abort", onAbort, { once: true });
+    });
   }
   throw new Error("Replicate generation timed out");
 }
@@ -84,8 +94,8 @@ async function fetchBlob(url, signal) {
 
 function aspectToDims(aspect) {
   switch (aspect) {
-    case "3:2": return { width: 1024, height: 682 };
-    case "2:3": return { width: 682, height: 1024 };
+    case "3:2": return { width: 1024, height: 680 };
+    case "2:3": return { width: 680, height: 1024 };
     case "16:9": return { width: 1024, height: 576 };
     case "1:1":
     default: return { width: 1024, height: 1024 };

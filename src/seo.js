@@ -1,6 +1,7 @@
 import { normalizeRoute, ROUTES } from "./routes.js";
 
-export const SITE_BASE_URL = "https://davehomeassist.github.io/PixelForge/";
+export const SITE_BASE_URL = import.meta.env?.VITE_SITE_URL || "https://davehomeassist.github.io/PixelForge/";
+const CONSOLIDATE_CANONICAL = import.meta.env?.VITE_CONSOLIDATE_CANONICAL === "true";
 
 const ROUTE_PATHS = {
   [ROUTES.home]: "",
@@ -38,13 +39,19 @@ export const SEO_ROUTES = {
   },
 };
 
-function absoluteUrl(path) {
-  return new URL(path, SITE_BASE_URL).href;
+function absoluteUrl(path, baseUrl = SITE_BASE_URL) {
+  const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+  return new URL(path, normalizedBase).href;
+}
+
+export function resolveCanonicalUrl(route, { baseUrl = SITE_BASE_URL, consolidate = CONSOLIDATE_CANONICAL } = {}) {
+  const normalized = normalizeRoute(route);
+  if (consolidate) return absoluteUrl("", baseUrl);
+  return absoluteUrl(ROUTE_PATHS[normalized] ?? ROUTE_PATHS[ROUTES.home], baseUrl);
 }
 
 export function getCanonicalUrl(route) {
-  const normalized = normalizeRoute(route);
-  return absoluteUrl(ROUTE_PATHS[normalized] ?? ROUTE_PATHS[ROUTES.home]);
+  return resolveCanonicalUrl(route);
 }
 
 export function getSeoForRoute(route) {
