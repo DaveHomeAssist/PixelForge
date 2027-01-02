@@ -18,7 +18,7 @@ export async function generateLayer(rawPrompt, { aspect = "1:1", signal, onProgr
   if (!config.anthropicKey) throw new Error("Set your Anthropic API key in AI settings.");
   if (!config.providerKey) throw new Error("Set your image-provider API key in AI settings.");
   const sdk = sdkOverride || await loadAnthropicSdk();
-  const refined = await refinePrompt(rawPrompt, config.anthropicKey, { signal, sdk });
+  const refined = await refinePrompt(rawPrompt, config.anthropicKey, { signal, sdk, model: config.claudeModel });
   const provider = providerOverride || getProvider(config.providerId || DEFAULT_PROVIDER_ID);
   const blob = await provider.generate({
     prompt: refined.prompt,
@@ -38,7 +38,7 @@ export async function generateInpaint(rawPrompt, baseImage, maskImage, { signal,
   if (!config.anthropicKey) throw new Error("Set your Anthropic API key in AI settings.");
   if (!config.providerKey) throw new Error("Set your image-provider API key in AI settings.");
   const sdk = sdkOverride || await loadAnthropicSdk();
-  const refined = await refinePrompt(rawPrompt, config.anthropicKey, { signal, sdk });
+  const refined = await refinePrompt(rawPrompt, config.anthropicKey, { signal, sdk, model: config.claudeModel });
   const provider = providerOverride || getProvider(config.providerId || DEFAULT_PROVIDER_ID);
   const blob = await provider.inpaint({
     prompt: refined.prompt,
