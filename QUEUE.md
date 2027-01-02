@@ -215,6 +215,17 @@ The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-
   - `done_when:` The launcher badge renders the version from `package.json` instead of the fixed text `v3.2 studio`, with a test.
   - `notes:` P3. Source: Dec 20 audit item D16. File: [src/pages/LauncherPage.jsx](src/pages/LauncherPage.jsx) line 124. `package.json` says 1.0.0. Done Dec 23: the live launcher shows v1.0.0.
 
+## Phase E: Saved work review (added Jan 1)
+
+- [ ] **Q-026**: Review and land or drop the audit fixes saved from Mickey
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud-thread`
+  - `claimed_at:` `2027-01-01T23:21:59-05:00`
+  - `lease_until:` `2027-01-02T01:21:59-05:00`
+  - `branch_or_pr:` `claude/q-026-mickey-audit-fixes`
+  - `done_when:` Each change in [7b4d434](https://github.com/DaveHomeAssist/PixelForge/commit/7b4d434) is on `main` with passing checks or recorded as dropped with the reason.
+  - `notes:` Source: Agent Work Queue row `PixelForge/BRANCH-mickey-local-edits-2026-12-26`. The saved branch stays as it is. Does not touch the files in PR 111 (Q-009).
+
 ## Waiting on Dave (not claimable)
 
 - [x] **Q-012**: Fix the stale avbydave.com copy ([#92](https://github.com/DaveHomeAssist/PixelForge/issues/92))
