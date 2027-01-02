@@ -35,13 +35,38 @@ function rejectsModel(err) {
   return (err?.status === 400 || err?.status === 403) && /\bmodel\b/i.test(err.apiMessage || "");
 }
 
-async function createRefinement(client, request, options) {
+// The API needs max_tokens on every request. The default model keeps its fixed
+// value. Any other model gets its own maximum, so PixelForge adds no limit.
+async function maxTokensFor(client, modelId, options) {
+  if (modelId === DEFAULT_CLAUDE_MODEL) return 512;
+  const { max_tokens: maximum } = await client.models.retrieve(modelId, {}, options);
+  if (!maximum) {
+    throw new Error(`Anthropic did not give a maximum output for the model "${modelId}". Change Claude model in AI Settings.`);
+  }
+  return maximum;
+}
+
+function send(client, request, options) {
+  if (request.model === DEFAULT_CLAUDE_MODEL) return client.messages.create(request, options);
+  // The SDK refuses a large max_tokens unless the reply is streamed.
+  return client.messages.stream(request, options).finalMessage();
+}
+
+async function createRefinement(client, modelId, rawPrompt, options) {
+  const request = {
+    model: modelId,
+    max_tokens: await maxTokensFor(client, modelId, options),
+    system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+    tools: [REFINE_TOOL],
+    tool_choice: { type: "tool", name: "refined_prompt" },
+    messages: [{ role: "user", content: rawPrompt }],
+  };
   try {
-    return await client.messages.create(request, options);
+    return await send(client, request, options);
   } catch (err) {
     if (!rejectsForcedTool(err)) throw err;
     // The system prompt already tells Claude to answer only through the tool.
-    return client.messages.create({ ...request, tool_choice: { type: "auto" } }, options);
+    return send(client, { ...request, tool_choice: { type: "auto" } }, options);
   }
 }
 
@@ -57,15 +82,7 @@ export async function refinePrompt(rawPrompt, apiKey, { signal, sdk, model } = {
   const modelId = model?.trim() || DEFAULT_CLAUDE_MODEL;
   let response;
   try {
-    response = await createRefinement(client, {
-      model: modelId,
-      // Other models may think before they answer, and thinking counts here.
-      max_tokens: modelId === DEFAULT_CLAUDE_MODEL ? 512 : 4096,
-      system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
-      tools: [REFINE_TOOL],
-      tool_choice: { type: "tool", name: "refined_prompt" },
-      messages: [{ role: "user", content: rawPrompt }],
-    }, signal ? { signal } : undefined);
+    response = await createRefinement(client, modelId, rawPrompt, signal ? { signal } : undefined);
   } catch (err) {
     if (!rejectsModel(err)) throw err;
     const reason = err.apiMessage ? ` Anthropic said: ${err.apiMessage}` : "";

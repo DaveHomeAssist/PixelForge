@@ -280,7 +280,7 @@ PixelForge can generate images from a text prompt directly into a new layer. You
 1. Choose **File → Generate Image** (or **Generate** in the ☰ sheet on compact screens).
 2. Click **Settings** (opens the AI Settings modal).
 3. Paste your **Anthropic API key** (used to refine the prompt).
-4. Leave **Claude model** empty to use the default, `claude-sonnet-4-6`, or type any Claude model ID your key can use. Another model can cost more or less per prompt.
+4. Leave **Claude model** empty to use the default, `claude-sonnet-4-6`, or type any Claude model ID your key can use. Another model can cost more or less per prompt, and PixelForge lets it use its own maximum output.
 5. Paste your **Replicate API key** (used to render the image).
 6. Paste the URL of a **CORS proxy** you run yourself that forwards requests to `api.replicate.com`. Replicate's API does not send CORS headers, so the browser cannot call it directly; without a proxy every generation fails at the request step.
 7. Click **Save**. Keys and the other AI settings are stored in this tab's session storage only and are cleared when the tab closes.
@@ -308,7 +308,7 @@ Open AI Settings and click **Clear keys**. This wipes the namespace; all future 
 ### Costs
 
 Each generation makes two calls:
-1. One Claude API call (prompt refinement, prompt-cached after the first call — very cheap)
+1. One Claude API call (prompt refinement, prompt-cached after the first call — very cheap). With your own **Claude model** it also looks up that model first, and sends the call a second time if the model does not accept a forced tool call
 2. One Replicate prediction (pricing depends on model; SDXL is ~$0.001–0.01 per image)
 
 PixelForge does not track or limit your usage. Monitor your provider dashboards.
