@@ -188,14 +188,14 @@ The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-
 
 ## Phase D: AI settings and guides (Week 2, Dec 29 to Jan 5)
 
-- [ ] **Q-009**: Move the hardcoded Claude model id out of `src/ai/claude.js` ([#94](https://github.com/DaveHomeAssist/PixelForge/issues/94))
-  - `status:` `claimed`
+- [x] **Q-009**: Move the hardcoded Claude model id out of `src/ai/claude.js` ([#94](https://github.com/DaveHomeAssist/PixelForge/issues/94))
+  - `status:` `done`
   - `claimed_by:` `claude:cloud`
   - `claimed_at:` `2027-01-01T23:15:08-05:00`
-  - `lease_until:` `2027-01-02T02:42:14-05:00`
+  - `lease_until:` `none`
   - `branch_or_pr:` [#111](https://github.com/DaveHomeAssist/PixelForge/pull/111)
   - `done_when:` The model id lives in one named constant with an AI Settings field to override it, the default stays what it is today, a rejected model shows a clear error naming the setting, and tests cover the default, the override and the error.
-  - `notes:` P2. File: [src/ai/claude.js](src/ai/claude.js) line 32. Test with the in memory transport only; no real provider calls. Does not depend on PR 100. Dave chose on Jan 2, 12:41 AM ET: a model override uses that model's own maximum output, looked up from Anthropic. The hold on #111 is settled.
+  - `notes:` P2. File: [src/ai/claude.js](src/ai/claude.js) line 32. Test with the in memory transport only; no real provider calls. Does not depend on PR 100. Dave chose on Jan 2, 12:41 AM ET: a model override uses that model's own maximum output, looked up from Anthropic. Done Jan 2: merged as 10acdbb and deployed; the deploy health check found that build live. The default model and its request are unchanged. No real Anthropic call was made, so Q-015 should also confirm that a browser page can look up a model.
 
 - [x] **Q-010**: Add a test that keeps the in app guide and the user guide in step ([#97](https://github.com/DaveHomeAssist/PixelForge/issues/97))
   - `status:` `done`
