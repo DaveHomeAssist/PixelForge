@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Anthropic from "@anthropic-ai/sdk";
 import { getApiConfig, setApiConfig, clearApiConfig, hasAnthropicKey, hasProviderKey } from "../ai/storage.js";
-import { refinePrompt } from "../ai/claude.js";
+import { DEFAULT_CLAUDE_MODEL, refinePrompt } from "../ai/claude.js";
 
 describe("ai/storage", () => {
   beforeEach(() => {
@@ -121,6 +121,158 @@ describe("ai/claude.refinePrompt", () => {
     }
     const sdk = { Anthropic: AnthropicStub };
     await expect(refinePrompt("hello", "k", { sdk })).rejects.toThrow(/refined prompt/);
+  });
+});
+
+// A message as the event stream the API sends when `stream` is true.
+function sse(message) {
+  const events = [
+    { type: "message_start", message: { ...message, content: [], stop_reason: null } },
+    ...message.content.flatMap((block, index) => [
+      { type: "content_block_start", index, content_block: { ...block, input: {} } },
+      { type: "content_block_delta", index, delta: { type: "input_json_delta", partial_json: JSON.stringify(block.input) } },
+      { type: "content_block_stop", index },
+    ]),
+    { type: "message_delta", delta: { stop_reason: message.stop_reason, stop_sequence: null }, usage: message.usage },
+    { type: "message_stop" },
+  ];
+  return events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join("");
+}
+
+// The installed SDK with an in memory transport: real request bodies, real
+// stream parsing and real SDK error classes, no network. Each reply to a
+// message request is { status, body }; `lookup` answers the model lookup.
+const modelInfo = maxTokens => ({ body: { type: "model", id: "fixture-model", max_tokens: maxTokens } });
+
+function fixtureSdk(replies, lookup = modelInfo(64000)) {
+  const requests = [];
+  const lookups = [];
+  const json = ({ status = 200, body }) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  const transport = async (url, options) => {
+    const { pathname } = new URL(url);
+    if (pathname.startsWith("/v1/models/")) {
+      lookups.push(decodeURIComponent(pathname.slice("/v1/models/".length)));
+      return json(lookup);
+    }
+    const request = JSON.parse(options.body);
+    requests.push(request);
+    const reply = replies[requests.length - 1];
+    if (!request.stream || reply.status) return json(reply);
+    return new Response(sse(reply.body), { headers: { "content-type": "text/event-stream" } });
+  };
+  class FixtureAnthropic extends Anthropic {
+    constructor(options) {
+      super({ ...options, fetch: transport, maxRetries: 0 });
+    }
+  }
+  return { sdk: { Anthropic: FixtureAnthropic }, requests, lookups };
+}
+
+const refinedReply = {
+  body: {
+    id: "fixture-message", type: "message", role: "assistant",
+    content: [{ type: "tool_use", id: "fixture-tool", name: "refined_prompt", input: { prompt: "fixture dragon" } }],
+    stop_reason: "tool_use", usage: { input_tokens: 1, output_tokens: 1 },
+  },
+};
+
+const errorReply = (status, type, message) => ({ status, body: { type: "error", error: { type, message } } });
+
+describe("ai/claude model setting", () => {
+  it("keeps today's default model and request when no model is set", async () => {
+    expect(DEFAULT_CLAUDE_MODEL).toBe("claude-sonnet-4-6");
+    for (const model of [undefined, "", "   "]) {
+      const { sdk, requests, lookups } = fixtureSdk([refinedReply]);
+      await refinePrompt("dragon", "fixture-key", { sdk, model });
+      expect(lookups).toEqual([]);
+      expect(requests[0].model).toBe("claude-sonnet-4-6");
+      expect(requests[0].max_tokens).toBe(512);
+      expect(requests[0].tool_choice).toEqual({ type: "tool", name: "refined_prompt" });
+    }
+  });
+
+  it("sends any model id it is given, trimmed", async () => {
+    const { sdk, requests } = fixtureSdk([refinedReply]);
+    await refinePrompt("dragon", "fixture-key", { sdk, model: "  some-future-model " });
+    expect(requests[0].model).toBe("some-future-model");
+  });
+
+  it.each([8192, 128000])("gives an override that model's own maximum, %i, and no limit of ours", async maxTokens => {
+    const { sdk, requests, lookups } = fixtureSdk([refinedReply], modelInfo(maxTokens));
+    const result = await refinePrompt("dragon", "fixture-key", { sdk, model: "some-future-model" });
+    expect(lookups).toEqual(["some-future-model"]);
+    expect(requests[0].max_tokens).toBe(maxTokens);
+    expect(result.prompt).toBe("fixture dragon");
+  });
+
+  it("says so when Anthropic gives no maximum for the model", async () => {
+    const { sdk, requests } = fixtureSdk([refinedReply], modelInfo(null));
+    const error = await refinePrompt("dragon", "fixture-key", { sdk, model: "some-future-model" }).catch(e => e);
+    expect(error.message).toContain('"some-future-model"');
+    expect(error.message).toContain("Claude model in AI Settings");
+    expect(requests).toEqual([]);
+  });
+
+  it("names the setting when the model lookup finds no such model", async () => {
+    const { sdk, requests } = fixtureSdk([], errorReply(404, "not_found_error", "model: claude-typo"));
+    const error = await refinePrompt("dragon", "fixture-key", { sdk, model: "claude-typo" }).catch(e => e);
+    expect(error.message).toContain('"claude-typo"');
+    expect(error.message).toContain("Claude model in AI Settings");
+    expect(requests).toEqual([]);
+  });
+
+  it("asks again without forcing the tool when the model does not support that", async () => {
+    const { sdk, requests } = fixtureSdk([
+      errorReply(400, "invalid_request_error", 'tool_choice: type "tool" and "any" are not supported for this model.'),
+      refinedReply,
+    ]);
+    const result = await refinePrompt("dragon", "fixture-key", { sdk, model: "claude-opus-5-6" });
+    expect(result.prompt).toBe("fixture dragon");
+    expect(requests.map(r => r.tool_choice.type)).toEqual(["tool", "auto"]);
+    expect(requests[1].model).toBe("claude-opus-5-6");
+  });
+
+  it.each([
+    ["an unknown override", "claude-typo", "claude-typo", 404, "not_found_error"],
+    ["a retired default", undefined, "claude-sonnet-4-6", 404, "not_found_error"],
+    ["a model the key may not use", "claude-private", "claude-private", 403, "permission_error"],
+    ["a model that refuses the request", "claude-old", "claude-old", 400, "invalid_request_error"],
+  ])("names the setting and the model for %s", async (_case, model, shown, status, type) => {
+    const { sdk } = fixtureSdk([errorReply(status, type, `model: ${shown}`)]);
+    const error = await refinePrompt("dragon", "fixture-key", { sdk, model }).catch(e => e);
+    expect(error.message).toContain(`"${shown}"`);
+    expect(error.message).toContain("Claude model in AI Settings");
+    expect(error.cause.status).toBe(status);
+  });
+
+  it.each([
+    [401, "authentication_error", "invalid x-api-key"],
+    [400, "invalid_request_error", "Your credit balance is too low to access the Anthropic API."],
+    [529, "overloaded_error", "Overloaded"],
+  ])("does not blame the model for a %s %s", async (status, type, message) => {
+    const { sdk } = fixtureSdk([errorReply(status, type, message)]);
+    const error = await refinePrompt("dragon", "fixture-key", { sdk }).catch(e => e);
+    expect(error.message).toContain(message);
+    expect(error.message).not.toContain("AI Settings");
+  });
+});
+
+describe("ai/index passes the saved Claude model", () => {
+  beforeEach(() => window.sessionStorage.clear());
+  afterEach(() => window.sessionStorage.clear());
+
+  it.each(["generateLayer", "generateInpaint"])("%s uses the override from AI Settings", async name => {
+    const ai = await import("../ai/index.js");
+    setApiConfig({ anthropicKey: "fixture-key", providerKey: "fixture-key", claudeModel: "claude-custom" });
+    const { sdk, requests } = fixtureSdk([refinedReply]);
+    const blob = new Blob(["img"]);
+    const providerOverride = { generate: async () => blob, inpaint: async () => blob };
+    const options = { sdkOverride: sdk, providerOverride };
+    const result = name === "generateLayer"
+      ? await ai.generateLayer("dragon", options)
+      : await ai.generateInpaint("dragon", blob, blob, options);
+    expect(result.blob).toBe(blob);
+    expect(requests[0].model).toBe("claude-custom");
   });
 });
 

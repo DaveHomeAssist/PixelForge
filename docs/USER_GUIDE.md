@@ -280,9 +280,10 @@ PixelForge can generate images from a text prompt directly into a new layer. You
 1. Choose **File → Generate Image** (or **Generate** in the ☰ sheet on compact screens).
 2. Click **Settings** (opens the AI Settings modal).
 3. Paste your **Anthropic API key** (used to refine the prompt).
-4. Paste your **Replicate API key** (used to render the image).
-5. Paste the URL of a **CORS proxy** you run yourself that forwards requests to `api.replicate.com`. Replicate's API does not send CORS headers, so the browser cannot call it directly; without a proxy every generation fails at the request step.
-6. Click **Save**. Keys are stored in this tab's session storage only and are cleared when the tab closes.
+4. Leave **Claude model** empty to use the default, `claude-sonnet-4-6`, or type any Claude model ID your key can use. Another model can cost more or less per prompt, and PixelForge lets it use its own maximum output.
+5. Paste your **Replicate API key** (used to render the image).
+6. Paste the URL of a **CORS proxy** you run yourself that forwards requests to `api.replicate.com`. Replicate's API does not send CORS headers, so the browser cannot call it directly; without a proxy every generation fails at the request step.
+7. Click **Save**. Keys and the other AI settings are stored in this tab's session storage only and are cleared when the tab closes.
 
 Get keys from:
 - **Anthropic:** https://console.anthropic.com/ → API Keys
@@ -302,12 +303,12 @@ Your keys never enter `.pforge` save files or autosaved drafts. The Anthropic ke
 
 ### Clearing keys
 
-Open AI Settings and click **Clear keys**. This wipes the namespace; all future generations will need keys re-entered.
+Open AI Settings and click **Clear keys**. This wipes the namespace; all future generations will need keys re-entered, and **Claude model** goes back to the default.
 
 ### Costs
 
 Each generation makes two calls:
-1. One Claude API call (prompt refinement, prompt-cached after the first call — very cheap)
+1. One Claude API call (prompt refinement, prompt-cached after the first call — very cheap). With your own **Claude model** it also looks up that model first, and sends the call a second time if the model does not accept a forced tool call
 2. One Replicate prediction (pricing depends on model; SDXL is ~$0.001–0.01 per image)
 
 PixelForge does not track or limit your usage. Monitor your provider dashboards.
@@ -438,6 +439,9 @@ Open **File → Generate Image → Settings** and paste both keys. Keys are stor
 
 **"AI generation says it could not reach Replicate."**
 Replicate blocks direct browser calls. Set the CORS proxy URL in AI Settings to a proxy you run that forwards to `api.replicate.com`.
+
+**"Anthropic rejected the model."**
+The Claude model named in the message is unknown, retired, not open to your key, or can't do this request. Open **AI Settings** and change **Claude model**, or empty the field to use the default.
 
 **"AI generation failed."**
 - Check your key validity on the provider dashboard

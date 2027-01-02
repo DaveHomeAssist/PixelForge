@@ -8,7 +8,12 @@ Two versions were tagged, 1.1.0 and 1.2.0, both in April 2026. Work since then h
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+- Added a Claude model field to AI Settings; empty uses `claude-sonnet-4-6`, as before. Another model uses its own maximum output ([issue 94](https://github.com/DaveHomeAssist/PixelForge/issues/94))
+
+### Changed
+- Named the model and the AI Settings field in the error when Anthropic rejects the model
+- Refined prompts with models that do not accept a forced tool call
 
 ## [Unversioned] 2026-12-23: Adjustments menu and color picker
 

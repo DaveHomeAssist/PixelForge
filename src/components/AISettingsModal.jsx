@@ -1,11 +1,13 @@
 import { useRef, useState } from "react";
 import { getApiConfig, setApiConfig, clearApiConfig } from "../ai/storage.js";
+import { DEFAULT_CLAUDE_MODEL } from "../ai/claude.js";
 import { listProviders, DEFAULT_PROVIDER_ID, supportsExternalProxy } from "../ai/providers/index.js";
 import useFocusTrap from "../hooks/useFocusTrap.js";
 
 export default function AISettingsModal({ onClose, onSaved }) {
   const initial = getApiConfig();
   const [anthropicKey, setAnthropicKey] = useState(initial.anthropicKey || "");
+  const [claudeModel, setClaudeModel] = useState(initial.claudeModel || "");
   const [providerId, setProviderId] = useState(initial.providerId || DEFAULT_PROVIDER_ID);
   const [providerKey, setProviderKey] = useState(initial.providerKey || "");
   const [providerProxyUrl, setProviderProxyUrl] = useState(initial.providerProxyUrl || "");
@@ -18,6 +20,7 @@ export default function AISettingsModal({ onClose, onSaved }) {
   const save = () => {
     setApiConfig({
       anthropicKey: anthropicKey.trim(),
+      claudeModel: claudeModel.trim(),
       providerId,
       providerKey: providerKey.trim(),
       ...(supportsExternalProxy ? { providerProxyUrl: providerProxyUrl.trim() } : {}),
@@ -29,6 +32,7 @@ export default function AISettingsModal({ onClose, onSaved }) {
   const clear = () => {
     clearApiConfig();
     setAnthropicKey("");
+    setClaudeModel("");
     setProviderKey("");
     setProviderProxyUrl("");
     onSaved?.();
@@ -68,6 +72,27 @@ export default function AISettingsModal({ onClose, onSaved }) {
               />
             </div>
           </div>
+
+          <div className="pf-prop-row">
+            <span className="pf-prop-label">Claude model</span>
+            <div className="pf-prop-val">
+              <input
+                type="text"
+                value={claudeModel}
+                onChange={e => setClaudeModel(e.target.value)}
+                placeholder={DEFAULT_CLAUDE_MODEL}
+                aria-label="Claude model"
+                aria-describedby="pf-claude-model-help"
+                autoCapitalize="none"
+                autoComplete="off"
+                spellCheck={false}
+                style={{ width: "100%" }}
+              />
+            </div>
+          </div>
+          <p className="pf-field-help" id="pf-claude-model-help">
+            Refines your prompt. Leave it empty to use {DEFAULT_CLAUDE_MODEL}.
+          </p>
 
           {supportsExternalProxy ? (<>
             <div className="pf-prop-row">
