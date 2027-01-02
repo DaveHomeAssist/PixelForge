@@ -189,11 +189,11 @@ The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-
 ## Phase D: AI settings and guides (Week 2, Dec 29 to Jan 5)
 
 - [ ] **Q-009**: Move the hardcoded Claude model id out of `src/ai/claude.js` ([#94](https://github.com/DaveHomeAssist/PixelForge/issues/94))
-  - `status:` `open`
-  - `claimed_by:` `none`
-  - `claimed_at:` `none`
-  - `lease_until:` `none`
-  - `branch_or_pr:` `none`
+  - `status:` `claimed`
+  - `claimed_by:` `claude:cloud`
+  - `claimed_at:` `2027-01-01T23:15:08-05:00`
+  - `lease_until:` `2027-01-02T01:15:08-05:00`
+  - `branch_or_pr:` `claude/q-009-claude-model-setting`
   - `done_when:` The model id lives in one named constant with an AI Settings field to override it, the default stays what it is today, a rejected model shows a clear error naming the setting, and tests cover the default, the override and the error.
   - `notes:` P2. File: [src/ai/claude.js](src/ai/claude.js) line 32. Test with the in memory transport only; no real provider calls. Does not depend on PR 100.
 
