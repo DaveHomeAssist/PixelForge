@@ -98,6 +98,8 @@ describe("a11y: modals expose dialog role + labelledby + close-on-Escape + retur
     const labelId = dialog.getAttribute("aria-labelledby");
     expect(container.querySelector(`#${labelId}`)).toBeTruthy();
     expect(dialog.contains(document.activeElement)).toBe(true);
+    const pressed = [...dialog.querySelectorAll("[aria-pressed='true']")].map(button => button.getAttribute("aria-label"));
+    expect(pressed).toEqual(["Anchor center"]);
     fireEvent.keyDown(dialog, { key: "Escape" });
     expect(closeModal).toHaveBeenCalledTimes(1);
     rerender(<ResizeDocumentModal open={false} {...props} />);

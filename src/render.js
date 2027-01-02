@@ -83,12 +83,16 @@ export function renderEditor({
   const vw = viewport.clientWidth;
   const vh = viewport.clientHeight;
   const dpr = window.devicePixelRatio || 1;
-  canvas.width = vw * dpr;
-  canvas.height = vh * dpr;
+  // Setting the size throws the canvas away, even to the same size, and this runs
+  // on every frame while a selection is shown.
+  const width = Math.floor(vw * dpr);
+  const height = Math.floor(vh * dpr);
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
   canvas.style.width = `${vw}px`;
   canvas.style.height = `${vh}px`;
   const ctx = canvas.getContext("2d");
-  ctx.scale(dpr, dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
   const viewportBackground = getCachedCanvas(renderCache, "viewport", vw, vh, (bg, width, height) => {
     bg.fillStyle = "#0b0c0e";

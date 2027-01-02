@@ -57,6 +57,22 @@ async function createPrediction(apiKey, body, signal, apiBase) {
   return res.json();
 }
 
+// Cancel ends the wait at once instead of at the next poll.
+function waitToPoll(signal) {
+  return new Promise((resolve, reject) => {
+    const stop = () => {
+      clearTimeout(timer);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", stop);
+      resolve();
+    }, POLL_INTERVAL_MS);
+    if (signal?.aborted) stop();
+    else signal?.addEventListener("abort", stop, { once: true });
+  });
+}
+
 async function pollPrediction(url, apiKey, signal, onProgress, apiBase) {
   for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt += 1) {
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
@@ -71,7 +87,7 @@ async function pollPrediction(url, apiKey, signal, onProgress, apiBase) {
     if (json.status === "failed" || json.status === "canceled") {
       throw new Error(`Replicate ${json.status}: ${json.error || "unknown"}`);
     }
-    await new Promise(r => setTimeout(r, POLL_INTERVAL_MS));
+    await waitToPoll(signal);
   }
   throw new Error("Replicate generation timed out");
 }

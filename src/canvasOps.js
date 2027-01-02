@@ -1,3 +1,4 @@
+import { drawLayer } from "./compose.js";
 import { makeCanvas, cloneShape } from "./utils.js";
 
 function shiftShape(shape, dx, dy) {
@@ -99,6 +100,18 @@ export function cropToRect(editorDoc, docW, docH, rect) {
   return { docW: crop.w, docH: crop.h };
 }
 
+// What a layer shows, as pixels. Shapes, text, effects and the old mask only
+// exist once they are drawn, so those layers are drawn the way the canvas and
+// the exports draw them. Opacity is left out: a faint layer still counts.
+function layerPixels(layer, docW, docH) {
+  if (layer.type === "raster" && !layer.effect && !layer.maskEnabled) {
+    return { canvas: layer.canvas, ox: layer.ox || 0, oy: layer.oy || 0 };
+  }
+  const canvas = makeCanvas(docW, docH);
+  drawLayer(canvas.getContext("2d"), { ...layer, opacity: 1, blend: "source-over" }, { docW, docH });
+  return { canvas, ox: 0, oy: 0 };
+}
+
 export function trimTransparent(editorDoc, docW, docH) {
   let left = docW;
   let top = docH;
@@ -106,12 +119,11 @@ export function trimTransparent(editorDoc, docW, docH) {
   let bottom = -1;
   editorDoc.order.forEach(id => {
     const layer = editorDoc.layers[id];
-    if (layer?.type !== "raster" || !layer.visible) return;
-    const layerW = layer.canvas.width;
-    const layerH = layer.canvas.height;
-    const pixels = layer.canvas.getContext("2d").getImageData(0, 0, layerW, layerH).data;
-    const ox = layer.ox || 0;
-    const oy = layer.oy || 0;
+    if (!layer?.visible) return;
+    const { canvas, ox, oy } = layerPixels(layer, docW, docH);
+    const layerW = canvas.width;
+    const layerH = canvas.height;
+    const pixels = canvas.getContext("2d").getImageData(0, 0, layerW, layerH).data;
     for (let y = 0; y < layerH; y += 1) {
       for (let x = 0; x < layerW; x += 1) {
         if (pixels[(y * layerW + x) * 4 + 3] === 0) continue;
