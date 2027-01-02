@@ -218,13 +218,13 @@ The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-
 ## Phase E: Saved work review (added Jan 1)
 
 - [ ] **Q-026**: Review and land or drop the audit fixes saved from Mickey
-  - `status:` `blocked`
+  - `status:` `claimed`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2027-01-01T23:21:59-05:00`
-  - `lease_until:` `none`
+  - `lease_until:` `2027-01-02T01:35:10-05:00`
   - `branch_or_pr:` [a7ffd63](https://github.com/DaveHomeAssist/PixelForge/commit/a7ffd63db456f413d95feaff1a055ca424f1b6cd) on `claude/q-026-mickey-audit-fixes`
   - `done_when:` Each change in [7b4d434](https://github.com/DaveHomeAssist/PixelForge/commit/7b4d434) is on `main` with passing checks or recorded as dropped with the reason.
-  - `notes:` Source: Agent Work Queue row `PixelForge/BRANCH-mickey-local-edits-2026-12-26`. The saved branch stays as it is. Does not touch the files in PR 111 (Q-009). Blocked Jan 1: built and green on its branch, but `npm audit` fails on the `package-lock.json` in `main`, so CI would stop any code push. The fix is commit 3252159 inside PR 111, which Dave has on hold. Needs Dave: may that one commit land by itself? Options and the result for each saved change are on the [Notion row](https://app.notion.com/p/443255fc8f44810c9c50e4bba1a79669).
+  - `notes:` Source: Agent Work Queue row `PixelForge/BRANCH-mickey-local-edits-2026-12-26`. The saved branch stays as it is. Does not touch the files in PR 111 (Q-009). Jan 1: Dave chose to land the lockfile patch (3252159) by itself, then these fixes. PR 111 stays on hold.
 
 ## Waiting on Dave (not claimable)
 
@@ -279,6 +279,6 @@ The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-
 
 - **Order conflict:** the Notion roadmap puts selection editing and file proof next, while the Dec 20 audit ranks the page scroll fix above them. This queue follows the audit for Week 1 because it is newer and the scroll bug is visible on the live site, then takes the roadmap items in their own order.
 - **Priority conflict:** [#96](https://github.com/DaveHomeAssist/PixelForge/issues/96) is P3 in the audit and P1 here. The reason is in Q-002.
-- **needs Dave:** landing the lockfile patch by itself (Q-026), the token limit for a model override (Q-009), a real AI run (Q-015), cleanup deletions (Q-016).
+- **needs Dave:** the token limit for a model override (Q-009), a real AI run (Q-015), cleanup deletions (Q-016).
 - **Left in the backlogs, outside this window:** resizable panels, custom brush bristles, the Photoshop, GIMP and Canva comparison (held until the roadmap gaps close), the rest of the July editor redesign spec, and the inline style cleanup from the May 4 UI audit.
 - Notion writes are allowed. Dave never asked for a hold (Dec 24).
