@@ -221,10 +221,10 @@ The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-
   - `status:` `claimed`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2027-01-01T23:21:59-05:00`
-  - `lease_until:` `2027-01-02T01:21:59-05:00`
-  - `branch_or_pr:` `claude/q-026-mickey-audit-fixes`
+  - `lease_until:` `2027-01-02T01:35:10-05:00`
+  - `branch_or_pr:` [a7ffd63](https://github.com/DaveHomeAssist/PixelForge/commit/a7ffd63db456f413d95feaff1a055ca424f1b6cd) on `claude/q-026-mickey-audit-fixes`
   - `done_when:` Each change in [7b4d434](https://github.com/DaveHomeAssist/PixelForge/commit/7b4d434) is on `main` with passing checks or recorded as dropped with the reason.
-  - `notes:` Source: Agent Work Queue row `PixelForge/BRANCH-mickey-local-edits-2026-12-26`. The saved branch stays as it is. Does not touch the files in PR 111 (Q-009).
+  - `notes:` Source: Agent Work Queue row `PixelForge/BRANCH-mickey-local-edits-2026-12-26`. The saved branch stays as it is. Does not touch the files in PR 111 (Q-009). Jan 1: Dave chose to land the lockfile patch (3252159) by itself, then these fixes. PR 111 stays on hold.
 
 ## Waiting on Dave (not claimable)
 
@@ -246,14 +246,14 @@ The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-
   - `done_when:` Adjustments, color stack and serialization v2 are either shipped or kept behind a setting, the six flags nothing reads are gone or wired, and [docs/PHASE_6_5_RELEASE_NOTES.md](docs/PHASE_6_5_RELEASE_NOTES.md) matches.
   - `notes:` P2. Dave chose to release all three. Done Dec 23: 14 adjustments are in the Image menu, the color picker opens from the palette, the brush and a shape's fill and stroke, and all nine flags are gone. Files with no version number and versions 1 to 3 open, save and reopen with the same picture. Guides in a file are kept, but the editor has no way to draw them, so guides are not a finished feature.
 
-- [ ] **Q-014**: Review and land the Anthropic SDK major bump ([PR 100](https://github.com/DaveHomeAssist/PixelForge/pull/100), 0.135.0 to 1.23.0)
-  - `status:` `blocked`
+- [x] **Q-014**: Review and land the Anthropic SDK major bump ([PR 100](https://github.com/DaveHomeAssist/PixelForge/pull/100), 0.135.0 to 1.23.0)
+  - `status:` `done`
   - `claimed_by:` `none`
   - `claimed_at:` `none`
   - `lease_until:` `none`
   - `branch_or_pr:` [PR 100](https://github.com/DaveHomeAssist/PixelForge/pull/100)
   - `done_when:` The SDK changelog is checked against [src/ai/claude.js](src/ai/claude.js), then the PR is merged or closed with a reason.
-  - `notes:` P2. Blocked: needs Dave's go ahead on the major version. PR 100 replaced [PR 89](https://github.com/DaveHomeAssist/PixelForge/pull/89), which closed without merging. Tests use fixtures only.
+  - `notes:` P2. PR 100 replaced [PR 89](https://github.com/DaveHomeAssist/PixelForge/pull/89), which closed without merging. Tests use fixtures only. Done Dec 28: reviewed, merged as 229ca5a, CI and the Pages deploy passed. This entry was corrected Jan 1 to match the PR and the Notion row.
 
 - [ ] **Q-015**: Prove AI generate end to end with real keys
   - `status:` `blocked`
@@ -279,6 +279,6 @@ The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-
 
 - **Order conflict:** the Notion roadmap puts selection editing and file proof next, while the Dec 20 audit ranks the page scroll fix above them. This queue follows the audit for Week 1 because it is newer and the scroll bug is visible on the live site, then takes the roadmap items in their own order.
 - **Priority conflict:** [#96](https://github.com/DaveHomeAssist/PixelForge/issues/96) is P3 in the audit and P1 here. The reason is in Q-002.
-- **needs Dave:** SDK major bump (Q-014), a real AI run (Q-015), cleanup deletions (Q-016).
+- **needs Dave:** the token limit for a model override (Q-009), a real AI run (Q-015), cleanup deletions (Q-016).
 - **Left in the backlogs, outside this window:** resizable panels, custom brush bristles, the Photoshop, GIMP and Canva comparison (held until the roadmap gaps close), the rest of the July editor redesign spec, and the inline style cleanup from the May 4 UI audit.
 - Notion writes are allowed. Dave never asked for a hold (Dec 24).
