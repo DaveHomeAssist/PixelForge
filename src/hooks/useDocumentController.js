@@ -14,18 +14,9 @@ import { buildSvgExport } from "../svgExport.js";
 import {
   createDefaultDocument, buildProjectPayload, hydrateProject, hydrateDraftPayload,
 } from "../serialization.js";
-import { saveProjectPayload, supportsFileSave } from "../projectFiles.js";
+import { downloadBlob, saveProjectPayload, supportsFileSave } from "../projectFiles.js";
 import { hasAnthropicKey, hasProviderKey } from "../ai/storage.js";
 import { createRasterLayerFromImage } from "../imageImport.js";
-
-function downloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 0);
-}
 
 export default function useDocumentController({
   docRef,

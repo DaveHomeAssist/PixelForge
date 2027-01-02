@@ -835,6 +835,88 @@ async (page) => {
       expect(info.width === 1200 && colors.every((color, n) => near(color, wanted[n], 4)), `${name} imports with its own colors and place`, JSON.stringify(colors));
     }
 
+    /* ---- Trim keeps every kind of layer ---- */
+    area = "trim";
+    const layerBase = { visible: true, opacity: 1, blend: "source-over", locked: false, ox: 0, oy: 0, effect: null, maskEnabled: false, clipToBelow: false };
+    const boxShape = { type: "rect", fill: "#2060d0", stroke: "#102040", strokeWidth: 12 };
+    const words = { ...layerBase, type: "text", text: "Trim me", fontFamily: "system-arial", fontSize: 30, fontWeight: 700, italic: false, color: "#224466", align: "left", maxWidth: 0 };
+    const dot = await page.evaluate((size) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      canvas.getContext("2d").fillRect(190, 190, 20, 20);
+      return canvas.toDataURL();
+    }, SIZE);
+    const dotLayer = { ...layerBase, id: "dot", name: "Dot", type: "raster", contentHint: "edited", data: dot };
+    // Opaque pixels, and where they start and end.
+    const inked = async (index) => page.evaluate(async (i) => {
+      const { data, width, height } = await window.__smoke.decode(window.__smoke.files[i]);
+      const seen = { width, height, pixels: 0, left: width, top: height, right: 0, bottom: 0 };
+      for (let at = 0; at < data.length; at += 4) {
+        if (!data[at + 3]) continue;
+        const x = (at / 4) % width;
+        const y = Math.floor(at / 4 / width);
+        seen.pixels += 1;
+        seen.left = Math.min(seen.left, x);
+        seen.top = Math.min(seen.top, y);
+        seen.right = Math.max(seen.right, x + 1);
+        seen.bottom = Math.max(seen.bottom, y + 1);
+      }
+      return seen;
+    }, index);
+    for (const [name, layers] of [
+      ["a shape", [dotLayer, { ...layerBase, id: "box", name: "Box", type: "vector", shapes: [{ ...boxShape, id: "b", x: 50, y: 60, w: 60, h: 50 }] }]],
+      ["a shape with a shadow", [dotLayer, { ...layerBase, id: "box", name: "Box", type: "vector", effect: "shadow", shapes: [{ ...boxShape, id: "b", x: 260, y: 240, w: 60, h: 50 }] }]],
+      ["text", [dotLayer, { ...words, id: "words", name: "Words", ox: 60, oy: 300 }]],
+      ["text and shapes with no pixels", [{ ...words, id: "words", name: "Words", ox: 60, oy: 300 }, { ...layerBase, id: "box", name: "Box", type: "vector", shapes: [{ ...boxShape, id: "b", x: 50, y: 60, w: 60, h: 50 }] }]],
+    ]) {
+      await openCopy({ v: 3, w: SIZE, h: SIZE, aid: layers[0].id, selectedShape: null, layers });
+      const untrimmed = await shot();
+      const before = await inked(untrimmed);
+      await menu("Image", "Trim Canvas");
+      const after = await inked(await shot());
+      expect(after.pixels === before.pixels, `Trim keeps ${name}`, JSON.stringify({ before, after }));
+      expect(after.width === before.right - before.left && after.height === before.bottom - before.top, `Trim leaves no clear edge around ${name}`, JSON.stringify({ before, after }));
+      await undo();
+      const back = await comparePixels(untrimmed, await shot());
+      expect(back.max === 0, `One undo takes back a trim around ${name}`, JSON.stringify(back));
+    }
+
+    /* ---- Keys pressed in a dialog or a field stay there ---- */
+    area = "keys in dialogs and fields";
+    await openCopy(detailed);
+    await lasso();
+    for (const name of ["Levels", "Gaussian Blur"]) {
+      await menu("Image", `${name}…`);
+      // A slider has the focus first, and a button once someone has pressed Tab.
+      if (name === "Levels") await page.getByRole("dialog", { name }).getByRole("button", { name: "Cancel" }).focus();
+      await page.keyboard.press("Escape");
+      await page.getByRole("dialog", { name }).waitFor({ state: "detached" });
+      await settle();
+    }
+    const intact = await shot();
+    await page.keyboard.press("Delete");
+    await settle();
+    const removed = await split(intact, await shot(), await shot());
+    expect(Math.abs(removed.selected - drawnArea) < drawnArea * 0.02, "Escape closes a dialog and keeps the selection", `${removed.selected} pixels deleted, selected ${drawnArea}`);
+    await undo();
+    await page.keyboard.press("Escape");
+    await tool("Brush");
+    await drag(stroke);
+    const painted = await shot();
+    await palette();
+    const hexField = page.getByLabel("Primary color hex value");
+    await hexField.fill("#12");
+    await page.keyboard.press("Control+z");
+    await settle();
+    const typed = await comparePixels(painted, await shot());
+    expect(typed.max === 0, "Undo while typing in a field leaves the canvas alone", JSON.stringify(typed));
+    await page.getByRole("tab", { name: /^Tool/ }).click();
+    await page.getByLabel("Brush size").focus();
+    await undo();
+    const slid = await comparePixels(intact, await shot());
+    expect(slid.max === 0, "Undo with a slider in focus still undoes the canvas", JSON.stringify(slid));
+
     /* ---- First run ---- */
     area = "first run";
     for (const [name, width, height] of [["Square", 2048, 2048], ["HD 1080p", 1920, 1080], ["Story", 1080, 1920], ["Portrait", 1080, 1350]]) {

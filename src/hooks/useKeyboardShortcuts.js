@@ -1,5 +1,5 @@
-import { useCallback, useEffect } from "react";
-import { isEditableTarget, cloneShape as cloneShapeUtil } from "../utils.js";
+import { useCallback, useEffect, useRef } from "react";
+import { isEditableTarget, isTextField, cloneShape as cloneShapeUtil } from "../utils.js";
 
 /**
  * useKeyboardShortcuts
@@ -9,9 +9,10 @@ import { isEditableTarget, cloneShape as cloneShapeUtil } from "../utils.js";
  *
  * Modal gate: when `modalOpen` is truthy, bare-letter shortcuts (V, B, M, R,
  * X, etc.) are suppressed so a key pressed inside a modal does not flip the
- * canvas tool behind it. Modifier-driven shortcuts (Cmd/Ctrl/Alt) and Escape
- * still flow so undo, redo, save, the command palette, and modal-close keep
- * working. The gate sits at the very top of the keydown handler.
+ * canvas tool behind it. Modifier-driven shortcuts (Cmd/Ctrl/Alt) still flow so
+ * undo, redo, save and the command palette keep working. Escape belongs to the
+ * modal: it closes it and leaves the selection on the canvas alone. The gate
+ * sits at the very top of the keydown handler.
  */
 export default function useKeyboardShortcuts({
   // State reads
@@ -125,24 +126,32 @@ export default function useKeyboardShortcuts({
   }, [canEditLayer, capturePatchSnapshot, commitPatchHistory, findShapeRecord, setSelectedShape, triggerFeedback]);
 
   /* ─── Keyboard ─── */
+  // A modal closes on Escape before the press gets to the handler below, which
+  // would then see no modal. So note it on the way down, before anything closes.
+  const pressedInModal = useRef(false);
+  useEffect(() => {
+    const note = () => { pressedInModal.current = !!modalOpen; };
+    window.addEventListener("keydown", note, true);
+    return () => window.removeEventListener("keydown", note, true);
+  }, [modalOpen]);
+
   useEffect(() => {
     const kd = (e) => {
       const typing = isEditableTarget(e.target);
       const key = e.key.toLowerCase();
       // Modal gate: when any modal is open, suppress bare-letter tool
-      // shortcuts. Modifier-driven shortcuts (Cmd/Ctrl/Alt) and Escape
-      // continue to flow so undo, redo, save, command palette, and modal
-      // close still work.
+      // shortcuts and Escape. Modifier-driven shortcuts (Cmd/Ctrl/Alt)
+      // continue to flow so undo, redo, save and the command palette work.
       const hasModifier = e.ctrlKey || e.metaKey || e.altKey;
-      if (modalOpen && !hasModifier && e.key !== "Escape") {
+      if ((modalOpen && !hasModifier) || (pressedInModal.current && e.key === "Escape")) {
         return;
       }
       if (e.code === "Space" && !typing) { space.current = true; setIsSpaceHeld(true); e.preventDefault(); }
       if ((e.ctrlKey || e.metaKey) && (key === "=" || key === "+")) { e.preventDefault(); zoomIn(); return; }
       if ((e.ctrlKey || e.metaKey) && key === "-") { e.preventDefault(); zoomOut(); return; }
       if ((e.ctrlKey || e.metaKey) && key === "0") { e.preventDefault(); handleFitView(); return; }
-      if ((e.ctrlKey || e.metaKey) && key === "z") { e.preventDefault(); e.shiftKey ? handleRedo() : handleUndo(); return; }
-      if ((e.ctrlKey || e.metaKey) && key === "y") { e.preventDefault(); handleRedo(); return; }
+      if ((e.ctrlKey || e.metaKey) && key === "z" && !isTextField(e.target)) { e.preventDefault(); e.shiftKey ? handleRedo() : handleUndo(); return; }
+      if ((e.ctrlKey || e.metaKey) && key === "y" && !isTextField(e.target)) { e.preventDefault(); handleRedo(); return; }
       if ((e.ctrlKey || e.metaKey) && key === "s") { e.preventDefault(); handleSave(); return; }
       if ((e.ctrlKey || e.metaKey) && key === "k") { e.preventDefault(); setCommandOpen(true); return; }
       if ((e.ctrlKey || e.metaKey) && key === "d" && !typing) {

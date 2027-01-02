@@ -57,6 +57,7 @@ describe("projectFiles", () => {
       value: undefined,
     });
 
+    vi.useFakeTimers();
     const click = vi.fn();
     const anchor = { click };
     vi.spyOn(document, "createElement").mockReturnValue(anchor);
@@ -71,5 +72,12 @@ describe("projectFiles", () => {
     expect(anchor.href).toBe("blob:mock-url");
     expect(click).toHaveBeenCalledTimes(1);
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+
+    // The file stays readable for a moment after the click, then is let go.
+    vi.advanceTimersByTime(900);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(200);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:mock-url");
+    vi.useRealTimers();
   });
 });

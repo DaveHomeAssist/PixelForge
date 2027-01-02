@@ -97,6 +97,28 @@ describe("the canvas and the export share one drawing path", () => {
     expect(screenCtx.paints.filter(paint => paint.kind === "fill")).toEqual(exportCtx.paints);
   });
 
+  it("keeps the canvas from one frame to the next unless its size changes", () => {
+    const resized = [];
+    const canvas = { style: {}, getContext: () => recordingContext() };
+    for (const side of ["width", "height"]) {
+      let value = 0;
+      Object.defineProperty(canvas, side, { get: () => value, set: (next) => { value = next; resized.push(side); } });
+    }
+    const blank = document.createElement("canvas");
+    const frame = (width) => renderEditor({
+      canvas,
+      viewport: { clientWidth: width, clientHeight: 60 },
+      renderCache: { viewport: { canvas: blank, width, height: 60 }, checker: { canvas: blank, width: 100, height: 60 } },
+      pan: { x: 0, y: 0 }, zoom: 1, docW: 100, docH: 60, editorDoc: docOf(vector()), tool: "hand",
+      brushSize: 1, screenPoint: { x: 0, y: 0 }, isPanning: false,
+    });
+    frame(100);
+    frame(100);
+    expect(resized).toEqual(["width", "height"]);
+    frame(120);
+    expect(resized).toEqual(["width", "height", "width"]);
+  });
+
   it("keeps blend modes away from the checkerboard and the white page", () => {
     expect(needsOwnSurface(docOf(vector()))).toBe(false);
     expect(needsOwnSurface(docOf(vector({ blend: "screen" })))).toBe(true);

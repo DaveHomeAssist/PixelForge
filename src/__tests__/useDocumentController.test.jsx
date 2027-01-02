@@ -14,7 +14,8 @@ vi.mock("../serialization.js", () => ({
   hydrateDraftPayload: vi.fn(),
 }));
 
-vi.mock("../projectFiles.js", () => ({
+vi.mock("../projectFiles.js", async (importOriginal) => ({
+  ...(await importOriginal()),
   saveProjectPayload: vi.fn(),
   supportsFileSave: vi.fn(),
 }));

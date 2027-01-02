@@ -21,6 +21,17 @@ export function isEditableTarget(target) {
     (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 }
 
+const NOT_TYPED_IN = ["range", "color", "checkbox", "radio", "button", "submit", "reset", "file"];
+
+// A field with text of its own to undo. Sliders, color boxes and lists are not:
+// what they change is on the canvas. Neither is the color picker, which hands
+// its edit to the canvas history when undo is pressed.
+export function isTextField(target) {
+  if (!isEditableTarget(target) || target.closest("[data-color-picker-popover]")) return false;
+  if (target.tagName === "SELECT") return false;
+  return target.tagName !== "INPUT" || !NOT_TYPED_IN.includes(target.type);
+}
+
 export function makeCanvas(w, h) {
   const c = document.createElement("canvas");
   c.width = w; c.height = h;

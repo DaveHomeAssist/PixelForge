@@ -174,19 +174,57 @@ describe("useKeyboardShortcuts", () => {
     expect(args.setCommandOpen).toHaveBeenCalledWith(true);
   });
 
-  it("modal gate on: bare Escape does NOT call clearSelection (modal owns Escape)", () => {
-    // The gate lets Escape through to the handler, but escapeMarquee returns
-    // false. Without the gate, clearSelection would fire. The modal-owns
-    // contract is satisfied because the modal's focus-trap onEscape closes
-    // the modal before the global listener mutates canvas state in real use.
-    // Here we assert the global handler still defers to escapeMarquee first.
-    const escapeMarquee = vi.fn(() => true); // simulate marquee absorbing Escape
-    const args = makeArgs({ modalOpen: true, escapeMarquee });
+  it("modal gate on: Escape leaves the selection alone", () => {
+    const args = makeArgs({ modalOpen: true });
     renderHook(() => useKeyboardShortcuts(args));
 
     dispatchKeyDown({ key: "Escape" });
 
+    expect(args.escapeMarquee).not.toHaveBeenCalled();
     expect(args.clearSelection).not.toHaveBeenCalled();
+  });
+
+  it("Escape that closes a modal leaves the selection alone, and the next one clears it", () => {
+    const args = makeArgs({ modalOpen: true });
+    const { rerender } = renderHook(props => useKeyboardShortcuts(props), { initialProps: args });
+    const button = document.createElement("button");
+    document.body.appendChild(button);
+    // In a browser the modal is gone before the press reaches the window.
+    button.addEventListener("keydown", () => rerender({ ...args, modalOpen: false }), { once: true });
+
+    button.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(args.escapeMarquee).not.toHaveBeenCalled();
+    expect(args.clearSelection).not.toHaveBeenCalled();
+
+    dispatchKeyDown({ key: "Escape" });
+    expect(args.clearSelection).toHaveBeenCalledTimes(1);
+    button.remove();
+  });
+
+  describe("undo and redo by what has the focus", () => {
+    const pressIn = (html, init) => {
+      const args = makeArgs();
+      renderHook(() => useKeyboardShortcuts(args));
+      const host = document.createElement("div");
+      host.innerHTML = html;
+      document.body.appendChild(host);
+      const event = new KeyboardEvent("keydown", { ctrlKey: true, bubbles: true, cancelable: true, ...init });
+      act(() => { host.querySelector("input, textarea, select").dispatchEvent(event); });
+      host.remove();
+      return { calls: args.doUndo.mock.calls.length + args.doRedo.mock.calls.length, prevented: event.defaultPrevented };
+    };
+    const keys = [{ key: "z" }, { key: "z", shiftKey: true }, { key: "y" }];
+
+    it.each(["<input>", "<input type='number'>", "<textarea></textarea>"])("%s keeps its own undo", (html) => {
+      for (const init of keys) expect(pressIn(html, init)).toEqual({ calls: 0, prevented: false });
+    });
+
+    it.each([
+      "<input type='range'>", "<input type='color'>", "<input type='checkbox'>", "<select></select>",
+      "<div data-color-picker-popover><input></div>",
+    ])("%s undoes the canvas", (html) => {
+      for (const init of keys) expect(pressIn(html, init)).toEqual({ calls: 1, prevented: true });
+    });
   });
 
   it("modal gate on: bare X does NOT swap colors", () => {
