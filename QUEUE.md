@@ -217,14 +217,14 @@ The rest of Release 1.2 in [ROADMAP.md](ROADMAP.md), next to Q-006, Q-007 and Q-
 
 ## Phase E: Saved work review (added Jan 1)
 
-- [ ] **Q-026**: Review and land or drop the audit fixes saved from Mickey
-  - `status:` `claimed`
+- [x] **Q-026**: Review and land or drop the audit fixes saved from Mickey
+  - `status:` `done`
   - `claimed_by:` `claude:cloud-thread`
   - `claimed_at:` `2027-01-01T23:21:59-05:00`
-  - `lease_until:` `2027-01-02T01:35:10-05:00`
-  - `branch_or_pr:` [a7ffd63](https://github.com/DaveHomeAssist/PixelForge/commit/a7ffd63db456f413d95feaff1a055ca424f1b6cd) on `claude/q-026-mickey-audit-fixes`
+  - `lease_until:` `none`
+  - `branch_or_pr:` [f3ea3cb](https://github.com/DaveHomeAssist/PixelForge/commit/f3ea3cbec67466ba63ed08a76b6f9dba586de468) on `main`, no PR
   - `done_when:` Each change in [7b4d434](https://github.com/DaveHomeAssist/PixelForge/commit/7b4d434) is on `main` with passing checks or recorded as dropped with the reason.
-  - `notes:` Source: Agent Work Queue row `PixelForge/BRANCH-mickey-local-edits-2026-12-26`. The saved branch stays as it is. Does not touch the files in PR 111 (Q-009). Jan 1: Dave chose to land the lockfile patch (3252159) by itself, then these fixes. PR 111 stays on hold.
+  - `notes:` Source: Agent Work Queue row `PixelForge/BRANCH-mickey-local-edits-2026-12-26`. The saved branch stays as it is. Does not touch the files in PR 111 (Q-009). Jan 1: Dave chose to land the lockfile patch (3252159) by itself, then these fixes. PR 111 stays on hold. Done Jan 1: lockfile patch landed as cb2ff25, the fixes as f3ea3cb, CI and both Pages deploys passed. The result for each saved change is on the [Notion row](https://app.notion.com/p/443255fc8f44810c9c50e4bba1a79669). Still to do: a CHANGELOG entry, once PR 111 stops holding that file.
 
 ## Waiting on Dave (not claimable)
 
